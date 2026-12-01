@@ -1,3 +1,4 @@
+import {financeTerm} from './finance-labels.mjs?v=20261201';
 import {uiText} from './language-text.mjs?v=5.10.0';
 import {escapeHtml as e,money} from './core.mjs?v=perf1';
 import {locale,t as tr} from './i18n.mjs?v=5.10.0';
@@ -108,7 +109,7 @@ export function incomeExpenseChart(s,summary){
 export function expenseDonutChart(model){
  const sumCategories=model.categories.reduce((n,[,v])=>n+num(v),0);
  const rest=Math.max(0,num(model.total)-sumCategories);
- const entries=model.categories.map(([label,value])=>({label:tr(label),value}));
+ const entries=model.categories.map(([label,value])=>({label:financeTerm(label)!==label?financeTerm(label):tr(label),value}));
  if(rest>0)entries.push({label:t('Weitere / nicht zugeordnet','Diğer / sınıflandırılmamış'),value:rest});
  return '<div class="fch-expense-chart" data-chart-root="expense">'+
   donutViz(entries,{id:'expense',centerLabel:t('Gesamtausgaben','Toplam gider'),centerAmount:num(model.total),subtitle:t('Nach Kategorien','Kategorilere göre'),compact:true})+

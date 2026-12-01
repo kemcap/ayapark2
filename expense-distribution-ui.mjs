@@ -1,3 +1,4 @@
+import {financeTerm} from './finance-labels.mjs?v=20261201';
 import {uiText} from './language-text.mjs?v=5.10.0';
 import {expenseDistributionModel} from './expense-distribution.mjs?v=perf1';
 import {escapeHtml as esc,money} from './core.mjs?v=perf1';
@@ -12,14 +13,14 @@ export function expenseDistributionPanel(s,reportRange={}){
   ?(reportRange.from||reportRange.to)?[reportRange.from||'…',reportRange.to||'…'].join(' – '):t('Gesamter Berichtszeitraum','Tüm rapor dönemi')
   :model.selected==='all'?t('Alle erfassten Jahre','Kayıtlı tüm yıllar'):model.selected;
  const count=model.categories.length;
- const formatPercent=new Intl.NumberFormat((locale().slice(0,2)==='tr'?('tr-TR'):(uiText("de-DE",locale().slice(0,2)))),{maximumFractionDigits:1,minimumFractionDigits:0});
+ const formatPercent=new Intl.NumberFormat(locale(),{maximumFractionDigits:1,minimumFractionDigits:0});
  const items=model.categories.map(([category,value])=>{
   const percentage=model.total>0?value/model.total*100:0;
   const percentLabel=formatPercent.format(percentage)+' %';
   return '<div class="expense-distribution-item">'+
-   '<div class="expense-distribution-item-head"><span class="expense-distribution-item-name">'+esc(tr(category))+'</span>'+
+   '<div class="expense-distribution-item-head"><span class="expense-distribution-item-name">'+esc(financeTerm(category)!==category?financeTerm(category):tr(category))+'</span>'+
    '<span class="expense-distribution-item-values"><strong>'+money(value)+'</strong><small>'+esc(percentLabel)+'</small></span></div>'+
-   '<progress value="'+value+'" max="'+Math.max(model.total,value,1)+'" aria-label="'+esc(tr(category))+': '+esc(percentLabel)+'"></progress></div>';
+   '<progress value="'+value+'" max="'+Math.max(model.total,value,1)+'" aria-label="'+esc(financeTerm(category)!==category?financeTerm(category):tr(category))+': '+esc(percentLabel)+'"></progress></div>';
  }).join('');
  const options=yearOptions.map(([value,label])=>'<option value="'+esc(value)+'" '+(model.selected===value?'selected':'')+'>'+esc(label)+'</option>').join('');
  return '<section id="expenseDistributionPanel" class="expense-distribution-panel" aria-label="'+t('Ausgabenverteilung','Gider dağılımı')+'">'+
