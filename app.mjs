@@ -48,7 +48,7 @@ import {sha256} from './hash.mjs?v=5.8.1';
 import {navigation,nextMobileNavGroup,unitResults,chargeDetail,providerDetail,info,residentClaimsDetail} from './v3-ui.mjs?v=20261122-reassign-charge';
 import {rangeError,selectedRange,filteredTransactions,financialSeries,buildSummaryDays,announcementActive,acknowledgementKey} from './v3-domain.mjs?v=perf1';
 import {template} from './v3-import.mjs?v=perf1';
-import {t as tr,getLanguage,setLanguage,bindStaticText} from './i18n.mjs?v=5.10.0';
+import {t as tr,getLanguage,setLanguage,bindStaticText,msg,enumText,locale} from './i18n.mjs?v=5.10.0';
 import {escapeHtml as e,money,roleName,parseCsv,randomId} from './core.mjs?v=perf1';
 import {fullDemo,demoCommand,refreshDebts,monthlySummary} from './ledger.mjs?v=20261105-owner-transfer';
 import {AyaparkApi} from './api.mjs?v=20261124-import-preflight';
@@ -102,16 +102,16 @@ let lastFinancialLoad=0,financialRefreshBusy=false;
 function renderNavigation(){const compact=window.matchMedia('(max-width:1000px)').matches;if(!compact)mobileNavGroup=null;$('nav').innerHTML=navigation(state,labels,compact,mobileNavGroup);}
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,8000);}
 function isAccessPreview(){return ['connected','demo'].includes(state.mode)&&mayPreview(state.fullData)&&allowedPreviewRoles(state.fullData).includes(state.viewRole)&&state.viewRole!==nativePreviewRole(state.fullData);}
-const activityNames={app_open:'App geöffnet',login:'Angemeldet',sign_in:'Angemeldet',logout:'Abgemeldet',announcement:'Mitteilung erstellt oder geändert',person:'Personendaten bearbeitet',person_purge:'Person gelöscht',assignment_owner_transfer:'Eigentümerwechsel durchgeführt',assignment_add:'Wohnungszuordnung hinzugefügt',assignment_edit:'Wohnungszuordnung geändert',assignment_remove:'Wohnungszuordnung entfernt',invite_created:'Einladung erstellt',payment_purpose_reclassification:'Zahlungszweck geändert',import:'Daten importiert',review_checked:'Prüfung durchgeführt',expense_category_correction:'Ausgabenkategorie korrigiert',phone_login_verified:'Anmeldung bestätigt',whatsapp_invite_activated:'Einladungszugang aktiviert'};
+const activityName=action=>{const key=action==='sign_in'?'login':action;const translated=enumText('activity',key);return translated===String(key??'')?msg('log.action')+': '+String(action||msg('log.unknown')).replace(/_/g,' '):translated;};
 function renderLogDataPage(){
- const people=(state.data.persons||[]).filter(p=>!p.archived_at&&p.auth_user_id).sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),'tr'));
- const peopleHtml='<details class="ay-log-people-fold"><summary>Personen ('+people.length+')</summary><div class="ay-logdata-people">'+people.map(p=>'<button class="ay-logdata-person" type="button" data-action="person_login_logs" data-id="'+e(p.id)+'"><span><strong>'+e(p.full_name||'—')+'</strong><small>'+e(p.email||'Registrierter Zugang')+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</div></details>';
+ const people=(state.data.persons||[]).filter(p=>!p.archived_at&&p.auth_user_id).sort((a,b)=>String(a.full_name||'').localeCompare(String(b.full_name||''),locale()));
+ const peopleHtml='<details class="ay-log-people-fold"><summary>'+msg('log.people')+' ('+people.length+')</summary><div class="ay-logdata-people">'+people.map(p=>'<button class="ay-logdata-person" type="button" data-action="person_login_logs" data-id="'+e(p.id)+'"><span><strong>'+e(p.full_name||'—')+'</strong><small>'+e(p.email||msg('log.registered'))+'</small></span><span aria-hidden="true">›</span></button>').join('')+'</div></details>';
  const rows=Array.isArray(state.activityFeed)?state.activityFeed:[];
- const fmt=v=>{try{return new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}).format(new Date(v));}catch{return '—';}};
- const activity=rows.map(row=>'<div class="ay-activity-line"><time>'+e(fmt(row.at))+'</time><span><strong>'+e(row.actor_name||'Kullanıcı')+'</strong> · '+e(activityNames[row.action]||('App-Aktion: '+String(row.action||'Unbekannt').replace(/_/g,' ')))+'</span></div>').join('');
- return '<section class="card ay-logdata-page"><h2>Logdaten · Anmeldehistorie</h2><p class="fine">Dokumentierte Anmeldungen und Änderungen, chronologisch. Zeiten: Türkiye. Nicht jede Eingabe oder Seitenaktion wurde historisch erfasst.</p>'+peopleHtml+'<section class="ay-activity-feed"><h3>Aktivitätenprotokoll</h3>'+(state.activityLoading?'<p>Lade Einträge …</p>':state.activityError?'<p role="alert">'+e(state.activityError)+'</p>':activity||'<p class="muted">Keine protokollierten Aktivitäten vorhanden.</p>')+'<button class="button" data-action="reload_activity" type="button">Aktualisieren</button></section></section>';
+ const fmt=v=>{try{return new Intl.DateTimeFormat(locale(),{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'}).format(new Date(v));}catch{return '—';}};
+ const activity=rows.map(row=>'<div class="ay-activity-line"><time>'+e(fmt(row.at))+'</time><span><strong>'+e(row.actor_name||msg('log.actor'))+'</strong> · '+e(activityName(row.action))+'</span></div>').join('');
+ return '<section class="card ay-logdata-page"><h2>'+msg('log.title')+'</h2><p class="fine">'+msg('log.description')+'</p>'+peopleHtml+'<section class="ay-activity-feed"><h3>'+msg('log.feed')+'</h3>'+(state.activityLoading?'<p>'+msg('log.loading')+'</p>':state.activityError?'<p role="alert">'+msg('log.failed')+'</p>':activity||'<p class="muted">'+msg('log.empty')+'</p>')+'<button class="button" data-action="reload_activity" type="button">'+msg('log.refresh')+'</button></section></section>';
 }
-async function loadActivityFeed(){if(state.mode!=='connected'||!can(state,'admin'))return;state.activityLoading=true;state.activityError='';try{const r=await api.rpc('ay12_admin_activity_feed',{p_site:state.data.site.id,p_limit:150});state.activityFeed=Array.isArray(r)?r:[];}catch(error){state.activityError=error.message||'Protokoll konnte nicht geladen werden.';}finally{state.activityLoading=false;if(state.page==='logdata')render();}}
+async function loadActivityFeed(){if(state.mode!=='connected'||!can(state,'admin'))return;state.activityLoading=true;state.activityError='';try{const r=await api.rpc('ay12_admin_activity_feed',{p_site:state.data.site.id,p_limit:150});state.activityFeed=Array.isArray(r)?r:[];}catch(error){state.activityError=true;console.warn('Activity log unavailable',error);}finally{state.activityLoading=false;if(state.page==='logdata')render();}}
 function render(focus=false){
  const restoreFocus=focus?()=>{}:preserveViewFocus();
  const appearanceWasOpen=document.querySelector('.appearance-settings')?.open;
@@ -661,7 +661,7 @@ document.addEventListener('click',async event=>{
    const answer=window.prompt(message,suggested||l.ends_on||'');
    if(answer===null)return;
    const value=answer.trim();
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(value)){toast(language==='tr'?'Geçerli bir tarih girin.':'Bitte ein gültiges Datum (JJJJ-MM-TT) eingeben.');return;}
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(value)){toast(msg('owner.invalidDate',language));return;}
    b.disabled=true;
    try{
     await api.rpc('ay3_correct_owner_history_end',{p_site:state.data.site.id,p_link:l.id,p_ends_on:value,p_expected_revision:l.revision});
@@ -686,7 +686,7 @@ document.addEventListener('click',async event=>{
     const result=await api.rpc('ay3_reconcile_owner_history',{...args,p_apply:true});
     await reload();detailView={action:'unit',id:unit};showDetail(linkedUnitDetail(unit));
     toast(language==='tr'?'Mülkiyet geçmişi düzeltildi.':language==='en'?'Owner history updated.':'Eigentümerverlauf korrigiert.');
-    if(result?.unresolved)toast(language==='tr'?'Bazı çakışmalar için manuel kontrol gerekli.':'Einige Überschneidungen müssen noch manuell geprüft werden.');
+    if(result?.unresolved)toast(msg('owner.manualReview',language));
    }finally{b.disabled=false;}
    return;
   }
@@ -703,7 +703,7 @@ document.addEventListener('click',async event=>{
    $('detailDialog').classList.add('person-unit-drawer');
    return showDetail(linkedUnitDetail(id));
   }
-  if(action==='person_login_logs'){if(state.mode!=='connected'||!can(state,'admin'))return;const p=state.data.persons.find(x=>x.id===b.dataset.id);if(!p)return;showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p role="status">Protokolle werden geladen…</p>');try{const result=await api.rpc('ay8_person_login_logs',{p_person:p.id,p_limit:500});const fmt=t=>t?new Intl.DateTimeFormat('de-DE',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(t)):'—';const rows=Array.isArray(result?.events)?result.events:[];const logins=rows.filter(x=>x.kind==='Anmeldung');const recent=logins.filter(x=>x.occurred_at&&Date.now()-new Date(x.occurred_at).getTime()<30*86400000);showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p>Letzter Login: '+e(fmt(result?.last_login))+'</p><p>Dokumentierte Sitzungsstarts: '+logins.length+' · Davon letzte 30 Tage: '+recent.length+'</p><p class="fine">Zeiten: Türkiye · Vorhandene historische Logs · Sitzungsende nur bei verlässlichem Ereignis</p><div class="person-login-events">'+(renderHistoryPreview(rows,x=>'<article class="person-login-event"><small>'+e(fmt(x.occurred_at))+' · '+e(x.kind||'Ereignis')+'</small><p>'+e(x.details||'—')+'</p></article>')||'<p>Keine bisherigen Ereignisse vorhanden.</p>')+'</div>');}catch(error){showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p role="alert">'+e(error.message||'Protokolle nicht verfügbar')+'</p>');}return;}
+  if(action==='person_login_logs'){if(state.mode!=='connected'||!can(state,'admin'))return;const p=state.data.persons.find(x=>x.id===b.dataset.id);if(!p)return;showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p role="status">'+msg('log.loading')+'</p>');try{const result=await api.rpc('ay8_person_login_logs',{p_person:p.id,p_limit:500});const fmt=t=>t?new Intl.DateTimeFormat(locale(),{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(t)):'—';const rows=Array.isArray(result?.events)?result.events:[];const logins=rows.filter(x=>x.kind==='Anmeldung');const recent=logins.filter(x=>x.occurred_at&&Date.now()-new Date(x.occurred_at).getTime()<30*86400000);showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p>'+msg('log.last')+'+e(fmt(result?.last_login))+'</p><p>'+msg('log.starts')+'+logins.length+' · '+msg('log.recent')+recent.length+'</p><p class="fine">'+msg('log.timeNote')+'</p><div class="person-login-events">'+(renderHistoryPreview(rows,x=>'<article class="person-login-event"><small>'+e(fmt(x.occurred_at))+' · '+e(x.kind==='Anmeldung'?msg('log.signin'):x.kind==='Abmeldung'?msg('log.signout'):x.kind||msg('log.event'))+'</small><p>'+e(x.details||'—')+'</p></article>')||'<p>'+msg('log.eventsEmpty')+'</p>')+'</div>');}catch(error){showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p role="alert">'+e(msg('log.failed'))+'</p>');}return;}
   if(action==='person_manage'){personUnitReturn=null;$('detailDialog').classList.remove('person-unit-drawer');detailView={action,id:b.dataset.id};return showDetail(personManager(state,b.dataset.id));}
   if(action==='unit'){personUnitReturn=null;$('detailDialog').classList.remove('person-unit-drawer');detailView={action,id:b.dataset.id};return showDetail(unitDetail(state,b.dataset.id));}
   if(action==='transaction'){if(can(state,'finance')){detailView={action,id:b.dataset.id};showDetail(transactionDetail(state,b.dataset.id));}return;}
@@ -1272,7 +1272,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted&&state.mode==='con
 
 window.addEventListener('scroll',event=>{if(mobileNavGroup!==null&&closeMenuOnScroll(event,$('nav'))){mobileNavGroup=null;renderNavigation();}},{passive:true,capture:true});
 
-document.addEventListener('click',async event=>{const b=event.target.closest('[data-draft-archive]');if(!b||writeBusy)return;const question=getLanguage()==='tr'?'Reddedilen taslak listeden kaldırılsın mı?':'Abgelehnten Entwurf aus der Arbeitsliste entfernen?';if(!confirm(question))return;try{writeBusy=true;b.disabled=true;await mutate('draft_archive',{id:b.dataset.draftArchive});}catch(error){toast(error.message);}finally{writeBusy=false;b.disabled=false;}});
+document.addEventListener('click',async event=>{const b=event.target.closest('[data-draft-archive]');if(!b||writeBusy)return;const question=msg('finance.archiveConfirm');if(!confirm(question))return;try{writeBusy=true;b.disabled=true;await mutate('draft_archive',{id:b.dataset.draftArchive});}catch(error){toast(error.message);}finally{writeBusy=false;b.disabled=false;}});
 
 document.addEventListener('click',async event=>{const button=event.target.closest('[data-draft-decision]');if(!button||writeBusy)return;if(button.dataset.draftDecision==='approve'&&state.data.chargeDrafts?.find(d=>d.id===button.dataset.id)?.payload?.debt_group==='capital'){await levyUI.openAdmin();return;}try{writeBusy=true;button.disabled=true;await mutate('draft_decision',{id:button.dataset.id,approve:button.dataset.draftDecision==='approve'});}catch(error){toast(error.message);}finally{writeBusy=false;button.disabled=false;}});
 

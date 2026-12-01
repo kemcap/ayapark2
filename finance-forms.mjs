@@ -1,7 +1,7 @@
 import {financeChargeLabel,financeTerm} from './finance-labels.mjs?v=20261201';
 import {uiText} from './language-text.mjs?v=5.10.0';
 import {escapeHtml as e,randomId,money} from './core.mjs?v=perf1';
-import {t as tr,getLanguage} from './i18n.mjs?v=5.10.0';
+import {t as tr,getLanguage,msg} from './i18n.mjs?v=5.10.0';
 import {activeAt,personName} from './v3-domain.mjs?v=perf1';
 import {financeLinkAt,amountCents,batchPreview,paymentPlan,chargeCategories,debtGroup,availableBudget} from './finance-v5.mjs?v=20261105-owner-transfer';
 const input=(n,label,type='text',value='',attrs='')=>`<label class="field">${tr(label)}<input name="${n}" type="${type}" value="${e(value)}" ${attrs}></label>`;
@@ -63,7 +63,7 @@ export function updateFinanceForm(root,d,changed=''){
     if(target.value)autoSelected++;else unresolved++;
    }
   }
-  const count=root.querySelector('[data-debtor-count]');if(count)count.textContent=unresolved?`${unresolved} ${getLanguage()==='tr'?'seçim gerekli':'Zuordnungen offen'}`:`${autoSelected} ${getLanguage()==='tr'?'atandı':'zugeordnet'}`;
+  const count=root.querySelector('[data-debtor-count]');if(count)count.textContent=unresolved?`${unresolved} ${msg('finance.assignmentNeeded')}`:`${autoSelected} ${msg('finance.assigned')}`;
   const details=root.querySelector('.finance-targets');if(details&&unresolved)details.open=true;
  }else if(action==='monthly_exception'){
   const person=root.querySelector('[name="person_id"]'),old=person.value,unit=val('unit_id');

@@ -1,3 +1,4 @@
+import {legacyKeys,messages} from './translation-catalog.mjs?v=20261201';
 // Authored UI text only. Never translate stored names, notes or bank descriptions.
 export const english = {
  "Beim Speichern werden die bisherigen Rechte durch diese fünf Aufgaben ersetzt. Nicht ausgewählte Aufgaben bleiben gesperrt.": "Saving replaces the previous permissions with these five tasks. Tasks you do not select stay disabled.",
@@ -1874,3 +1875,5 @@ export const english = {
  "Bitte das Exportfenster im Browser erlauben.": "Allow the export window in your browser.",
  "Drucken / als PDF speichern": "Print / save as PDF"
 };
+
+for(const key of legacyKeys){const [,de,en]=messages[key];english[de]=en;}

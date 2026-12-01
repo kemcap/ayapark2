@@ -1,0 +1,9 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {messages,languages,messageFor,enumMessage,financeTerms,legacyKeys} from '../translation-catalog.mjs?v=20261201';
+import {msg,enumText,setLanguage,t,locale} from '../i18n.mjs?v=5.10.0';
+import {financeChargeLabel} from '../finance-labels.mjs?v=20261201';
+import {readFileSync,readdirSync} from 'node:fs';
+test('every stable translation key and accounting term has three complete languages',()=>{for(const [key,row] of Object.entries(messages)){assert.equal(row.length,3,key);for(const lang of languages)assert(messageFor(key,lang).trim(),key+' '+lang);}for(const row of financeTerms)for(const v of row.slice(0,3))assert(v.trim());});
+test('stable keys, legacy finance strings and known charge labels follow the selected language',()=>{for(const lang of languages){setLanguage(lang);assert.equal(msg('log.title'),messageFor('log.title',lang));assert.equal(enumText('budget','approved'),messageFor('budget.approved',lang));for(const key of legacyKeys)assert.equal(t(messages[key][0]),messageFor(key,lang));assert.equal(financeChargeLabel({category:'Aidat',label:'2026-11 Hausgeld'}),'2026-11 · '+financeTerms[0][languages.indexOf(lang)]);assert.equal(locale(),({tr:'tr-TR',de:'de-DE',en:'en-GB'})[lang]);}assert.equal(enumMessage('budget','unknown_code','en'),'unknown_code');assert.equal(financeChargeLabel({label:'Custom note: Hausgeld'},'tr'),'Custom note: Hausgeld');});
+test('all literal stable translation calls resolve to catalog keys',()=>{for(const file of readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.mjs'))){const source=readFileSync(new URL('../'+file,import.meta.url),'utf8');for(const m of source.matchAll(/\\bmsg\\(\\s*['"]([a-z]+\\.[a-zA-Z_]+)['"]/g))assert(Object.hasOwn(messages,m[1]),file+': '+m[1]);}});

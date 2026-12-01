@@ -1,3 +1,4 @@
+import {messageFor,enumMessage,languageLocale,legacyKeys,messages} from './translation-catalog.mjs?v=20261201';
 import {english} from './english.mjs?v=20261120-recovery';
 // Only authored interface text is translated. Stored content is never sent to a service.
 export const german = {
@@ -780,7 +781,9 @@ const storageKey='ayapark2-v2-language';
 let language='tr';
 try{const saved=globalThis.localStorage?.getItem(storageKey);if(['tr','de','en'].includes(saved))language=saved;}catch{}
 export const getLanguage=()=>language;
-export const locale=()=>({de:'de-DE',en:'en-GB',tr:'tr-TR'}[language]);
+export const locale=()=>languageLocale(language);
+export const msg=(key,lang=language)=>messageFor(key,lang);
+export const enumText=(namespace,value,lang=language)=>enumMessage(namespace,value,lang);
 const turkishPlain={'Guthaben':'Alacak bakiyesi','Guthaben bulunamadı.':'Alacak bakiyesi bulunamadı.'};
 export const t=source=>language==='tr'?(turkishPlain[source]??source):language==='de'?(german[source]??source):(english[german[source]]??source);
 export function setLanguage(next){
@@ -1330,3 +1333,6 @@ Object.assign(german,{
  "Rapor filtreleri": "Berichtsfilter",
  "Gelir ve giderleri farklı grafiklerde karşılaştırın.": "Einnahmen und Ausgaben in getrennten Diagrammen vergleichen."
 });
+
+// Stable-key catalog also supplies exact legacy Turkish lookup keys.
+for(const key of legacyKeys){const [tr,de]=messages[key];german[tr]=de;}
