@@ -1,3 +1,4 @@
+import {financeChargeLabel,financeTerm} from './finance-labels.mjs?v=20261201';
 import {escapeHtml as e} from './core.mjs?v=perf1';
 import {remaining,paid} from './ledger.mjs?v=20261105-owner-transfer';
 import {locale} from './i18n.mjs?v=5.10.0';
@@ -24,7 +25,7 @@ function candidates(){
   if(state.status==='paid'&&(left!==0||c.void_reason))return false;
   if(state.status==='partial'&&!(left>0&&paid(d,c.id)>0))return false;
   if(state.period!=='all'&&!(c.due_on||'').startsWith(state.period))return false;
-  if(q&&!([unit?.code,c.label,c.category,d.persons?.find(p=>p.id===c.person_id)?.full_name,String(c.cents/100)].filter(Boolean).join(' ').toLocaleLowerCase().includes(q)))return false;
+  if(q&&!([unit?.code,c.label,c.category,financeChargeLabel(c),financeTerm(c.category),d.persons?.find(p=>p.id===c.person_id)?.full_name,String(c.cents/100)].filter(Boolean).join(' ').toLocaleLowerCase().includes(q)))return false;
   return true;
  }).sort((a,b)=>state.sort==='old'?(a.due_on||'').localeCompare(b.due_on||''):state.sort==='amount'?b.cents-a.cents:state.sort==='balance'?remaining(d,b)-remaining(d,a):(b.due_on||'').localeCompare(a.due_on||''));
 }

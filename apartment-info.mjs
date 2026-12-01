@@ -1,3 +1,4 @@
+import {financeChargeLabel,financeTerm} from './finance-labels.mjs?v=20261201';
 import {t as tr} from './i18n.mjs?v=5.10.0';
 import {money} from './core.mjs?v=perf1';
 import {can} from './ui.mjs?v=20261122-reassign-charge';
@@ -5,7 +6,7 @@ import {remaining,unassigned} from './ledger.mjs?v=20261105-owner-transfer';
 import {scopedCharges,personLinks,personName,suggestUnits,creditAvailable,isReversed} from './v3-domain.mjs?v=perf1';
 import {analyzeStage} from './reconcile.mjs?v=5.10.0';
 export const openUnitCharges=(s,u)=>scopedCharges(s.data).filter(c=>c.unit_id===u.id&&!c.void_reason&&remaining(s.data,c)>0);
-export function unitDebtCategory(s,u){const kinds=[...new Set(openUnitCharges(s,u).map(c=>c.category||'Tür belirtilmedi'))];return kinds.length>1?tr('Birden fazla kalem'):kinds.length?tr(kinds[0]):'';}
+export function unitDebtCategory(s,u){const kinds=[...new Set(openUnitCharges(s,u).map(c=>c.category||'Tür belirtilmedi'))];return kinds.length>1?tr('Birden fazla kalem'):kinds.length?financeTerm(kinds[0]):'';}
 export function apartmentInfo(s,u){
  const d=s.data,reasons=[],stages=[],debts=[],notices=[],issues=[];
  const add=(kind,id,label,short,amount,action,args={},reviewable=false)=>{
@@ -17,7 +18,7 @@ export function apartmentInfo(s,u){
  const roleName=r=>tr({owner:'Ev sahibi',tenant:'Kiracı',representative:'Temsilci'}[r]||'Sorumlu kişi');
  for(const c of openUnitCharges(s,u)){
   const link=d.links.find(l=>l.id===c.link_id),who=personName(d,c.person_id),role=['owner','tenant'].includes(c.payer)?roleName(c.payer):link?roleName(link.role):'';
-  const detail=[who,role].filter(Boolean).join(' · '),label=(detail?detail+' · ':'')+money(remaining(d,c))+' · '+tr(c.category||'Tür belirtilmedi');
+  const detail=[who,role].filter(Boolean).join(' · '),label=(detail?detail+' · ':'')+money(remaining(d,c))+' · '+(c.category?financeTerm(c.category):tr('Tür belirtilmedi'));
   debts.push(label+' · '+tr('Neden: Açık tutar'));
   if(can(s,'finance')){
    if(!c.person_id)add('charge',c.id,tr('Borç için borçlu henüz belirlenmedi.')+' '+label,tr('Borçlu eksik'),remaining(d,c),'bind_charge',{id:c.id});
@@ -31,7 +32,7 @@ export function apartmentInfo(s,u){
    if(row.confirmed_charge||row.ignored_reason)continue;const check=analyzeStage(row,d),bare=/^\s*(\d{1,2})(?!\d)/.exec(row.unit_hint||'');
    if(check.suggestedUnitId===u.id||!check.suggestedUnitId&&bare&&Number(bare[1])===u.number){
     stages.push({row,check});
-    add('stage',row.id,[tr('Devralınan alacak doğrulanmalı.')+' '+(row.person_label||tr('Kişi belirlenmedi'))+' · '+money(Number(row.cents))+' · '+tr(row.category||'Tür belirtilmedi'),...check.warnings].join(' '),tr('Devralınan alacak'),Number(row.cents),'confirm_staged',{id:row.id},true);
+    add('stage',row.id,[tr('Devralınan alacak doğrulanmalı.')+' '+(row.person_label||tr('Kişi belirlenmedi'))+' · '+money(Number(row.cents))+' · '+(row.category?financeTerm(row.category):tr('Tür belirtilmedi')),...check.warnings].join(' '),tr('Devralınan alacak'),Number(row.cents),'confirm_staged',{id:row.id},true);
    }
   }
   for(const t of d.transactions||[]){

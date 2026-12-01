@@ -1,3 +1,4 @@
+import {financeChargeLabel,financeTerm} from './finance-labels.mjs?v=20261201';
 import {uiText} from './language-text.mjs?v=5.10.0';
 import {buildAssignmentForm,assignmentPayload} from './assignments.mjs?v=20261105-owner-transfer';
 import {effectiveOccupancy} from './relationships.mjs?v=perf1';
@@ -81,7 +82,7 @@ export function buildV3Form(s,action,args={}){
   context.charge_id=c.id;context.expected_person_id=c.person_id;context.expected_link_id=c.link_id||null;
   context.allowed_links=choices.map(l=>({id:l.id,person_id:l.person_id}));
   title=loc('Verantwortliche Person korrigieren','Borç sorumlusunu değiştir','Correct responsible person');
-  body='<div class="ay-reassign-preview"><strong>'+e(unit?.code||'')+' · '+e(c.label||c.category)+'</strong><span>'+loc('Betrag','Tutar','Amount')+': '+money(c.cents)+'</span><span>'+loc('Bisher verantwortlich','Mevcut sorumlu','Currently responsible')+': <strong>'+e(old)+'</strong></span></div>'+
+  body='<div class="ay-reassign-preview"><strong>'+e(unit?.code||'')+' · '+e(financeChargeLabel(c))+'</strong><span>'+loc('Betrag','Tutar','Amount')+': '+money(c.cents)+'</span><span>'+loc('Bisher verantwortlich','Mevcut sorumlu','Currently responsible')+': <strong>'+e(old)+'</strong></span></div>'+
    sel('link_id',loc('Neue verantwortliche Person','Yeni sorumlu kişi','New responsible person'),[['',loc('Person auswählen','Kişi seçin','Choose a person')],...choices.filter(l=>l.person_id!==c.person_id).map(l=>[l.id,personName(d,l.person_id)+' · '+roleLabel(l.role)+' · '+(l.starts_on||'—')+(l.ends_on?' – '+l.ends_on:'')])])+
    text('reason',loc('Grund der Korrektur','Değişiklik gerekçesi','Reason for correction'))+
    '<p class="fine">'+loc('Nur die verantwortliche Person wird geändert. Der Gesamtbetrag der Wohnung bleibt gleich. Bitte Zeitraum und Belege prüfen.','Yalnız sorumlu kişi değişir; dairenin toplam borcu aynı kalır. Borç dönemi ve dayanağı mutlaka kontrol edin.','Only the responsible person changes; the apartment total remains the same. Verify period and supporting records.')+'</p>'+
