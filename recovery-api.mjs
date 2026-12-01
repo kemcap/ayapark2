@@ -1,4 +1,4 @@
-import {AyaparkApi} from './api.mjs?v=20261122-reassign-charge';
+import {AyaparkApi} from './api.mjs?v=20261124-import-preflight';
 
 // Recovery sessions stay in memory. This client never reads apartment or finance data.
 export class RecoveryApi extends AyaparkApi {

@@ -25,6 +25,12 @@ const terms=[
  ['Genel Gider / İşletme','Allgemeine Betriebs- und Verwaltungskosten','General operating expenses',[]],
  ['Bakım ve Onarım','Wartung und Reparatur','Maintenance and repair',[]],
  ['Diğer','Sonstiges','Other',[]],
+ ['Temizlik','Reinigung','Cleaning',[]],
+ ['Peyzaj','Gartenpflege','Landscaping',[]],
+ ['Elektrik','Strom','Electricity',[]],
+ ['Banka masrafı','Bankgebühren','Bank fees',[]],
+ ['Transfer','Überweisung','Transfer',[]],
+ ['İade','Erstattung','Refund',[]],
  ['Tahakkuk taslakları','Forderungsentwürfe','Charge drafts',[]]
 ];
 const normalize=s=>String(s).normalize('NFC').toLowerCase().replace(/i\u0307/g,'i');
@@ -46,6 +52,8 @@ function segment(value,lang){
  if(m&&(!m[2]||lookup(m[2],lang)))return m[1]+' · '+financeTerm(m[2]||'Aidat',lang);
  m=value.match(/^(\S+)\s+(\d{4})\s+(.+)$/);
  if(m){const month=months.find(row=>row.some(x=>normalize(x)===normalize(m[1])));const label=lookup(m[3],lang);if(month&&label)return month[languages.indexOf(lang)]+' '+m[2]+' '+label;}
+ m=value.match(/^(\S+)\s+(.+)$/);
+ if(m){const month=months.find(row=>row.some(x=>normalize(x)===normalize(m[1])));const label=lookup(m[2],lang);if(month&&label)return month[languages.indexOf(lang)]+' '+label;}
  m=value.match(/^(.+)\s+(\d{4})$/);if(m&&lookup(m[1],lang))return financeTerm(m[1],lang)+' '+m[2];
  m=value.match(/^(\d{2}\.\d{2}\.\d{4})\s+(Apsiyon\s+)?(.+)$/);if(m&&lookup(m[3],lang))return m[1]+' '+(m[2]||'')+financeTerm(m[3],lang);
  if(/^(?:Aidat|Hausgeld) [\d.,]+ \+ (?:Asansör|Aufzug) [\d.,]+ \+ (?:Havuz|Pool) [\d.,]+ TL$/u.test(value))return value.replace(/^(Aidat|Hausgeld)|(?<= \+ )(Asansör|Aufzug|Havuz|Pool)/gu,x=>financeTerm(x,lang));
@@ -54,6 +62,6 @@ function segment(value,lang){
 export function financeChargeLabel(charge,language=getLanguage()){
  const lang=languages.includes(language)?language:'tr';
  const raw=String(charge?.label||charge?.category||'—');
- if(charge?.category!=='Aidat'&&/^\d{4}-\d{2}$/.test(raw))return raw;
- return raw.split(' · ').map(part=>segment(part,lang)).join(' · ');
+ if(/^\d{4}-\d{2}$/.test(raw))return charge?.category==='Aidat'?financeTerm('Aidat',lang)+' · '+raw:raw;
+ return raw.split(' · ').map(part=>/^\d{4}-\d{2}$/.test(part)?part:segment(part,lang)).join(' · ');
 }
