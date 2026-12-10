@@ -48,3 +48,14 @@ test('Hesap Özeti PDF rejects missing pages and mismatching running or closing 
  assert.throws(()=>pdfPagesToCsv(pages.map((p,i)=>i===0?p.map(x=>x.str==='989,50 TL'?{...x,str:'989,51 TL'}:x):p)));
  assert.throws(()=>pdfPagesToCsv(pages.map((p,i)=>i===1?p.map(x=>x.str==='1.014,50 TL'&&x.transform[5]===-90?{...x,str:'1.014,51 TL'}:x):p)));
 });
+
+
+test('Hesap Özeti supports fragmented and coalesced PDF text headers',()=>{
+ const split=summaryFixture().map(p=>p.flatMap(i=>{
+  if(!['Hesap Özeti','Valör Tarihi','İşlem Tutarı','Güncel Bakiye'].includes(i.str))return [i];
+  let x=i.transform[4];return i.str.split(' ').map(s=>{const part=item(s,x,-i.transform[5]);x+=(s.length+1)*4;return part;});
+ }));
+ assert.equal(parseImport(pdfPagesToCsv(split).raw).entries.length,2);
+ const joined=summaryFixture().map(p=>[...p.filter(i=>i.transform[5]!==-10),item('Tarih Valör Tarihi Açıklama İşlem Tutarı Güncel Bakiye',50.94,10)]);
+ assert.equal(parseImport(pdfPagesToCsv(joined).raw).entries.length,2);
+});
