@@ -1,4 +1,4 @@
-import {BankFileError,pdfPagesToCsv} from './bank-file-adapters.mjs?v=20261210-summary';
+import {BankFileError,pdfPagesToCsv} from './bank-file-adapters.mjs?v=20261210-summary2';
 const cancelled=()=>new DOMException('Cancelled','AbortError');
 function readXlsx(buffer,{sheet,signal}){return new Promise((resolve,reject)=>{
  const worker=new Worker(new URL('./bank-xlsx-worker.mjs?v=5.10.0',import.meta.url),{type:'module'});
