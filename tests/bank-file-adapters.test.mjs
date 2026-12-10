@@ -32,3 +32,19 @@ test('unsupported Excel headers, date serials and fractional cents fail closed',
 test('source date calendar validation and localized errors do not echo source content',()=>{
  assert.equal(sourceDate('30.10.2026'),'2026-10-30');assert.throws(()=>sourceDate('31.02.2026'));for(const language of ['de','tr'])assert(!bankFileMessage({code:'unknown',message:'SECRET'},language).includes('SECRET'));
 });
+
+
+const summaryHead=[item('Hesap Özeti',312,5),item('Tarih',51,10),item('Valör Tarihi',101,10),item('Açıklama',169,10),item('İşlem Tutarı',280,10),item('Güncel Bakiye',423,10)];
+const summaryRow=(date,parts,amount,balance,y,marker=false)=>[...parts.slice(0,-1).map((s,i)=>item(s,156,y-(parts.length-1-i)*14)),item(date,39,y),...(marker?[]:[item(date,103,y)]),item(parts.at(-1),158,y),item(amount+' TL',277,y),item(balance+' TL',425,y)];
+const summaryFooter=[item('Yapı ve Kredi Bankası A.Ş.',29,824),item('www.yapikredi.com.tr',29,834)];
+const summaryFixture=()=>[[...summaryHead,...summaryRow('01.01.2026',['AÇILIŞ','BAKİYESİ:'],'0,00','1.000,00',40,true),...summaryRow('01.01.2026',['Synthetic payment','fee detail'],'-10,50','989,50',90),...summaryFooter],[...summaryHead,...summaryRow('02.01.2026',['Synthetic receipt'],'25,00','1.014,50',40),...summaryRow('03.01.2026',['KAPANIŞ','BAKİYESİ:'],'0,00','1.014,50',90,true),...summaryFooter]];
+test('Hesap Özeti PDF: centered wrapped text, multiple pages, no transaction time and balance markers',()=>{
+ const result=pdfPagesToCsv(summaryFixture()),entries=parseImport(result.raw).entries;
+ assert.equal(result.metadata.layout,'summary');assert.equal(entries.length,2);assert.equal(entries[0].desc,'Synthetic payment fee detail');assert.equal(entries[0].cents,-1050);assert.equal(entries[1].balance_cents,101450);assert.equal(entries[1].reference,'');
+});
+test('Hesap Özeti PDF rejects missing pages and mismatching running or closing balances',()=>{
+ const pages=summaryFixture();
+ assert.throws(()=>pdfPagesToCsv([pages[0]]));
+ assert.throws(()=>pdfPagesToCsv(pages.map((p,i)=>i===0?p.map(x=>x.str==='989,50 TL'?{...x,str:'989,51 TL'}:x):p)));
+ assert.throws(()=>pdfPagesToCsv(pages.map((p,i)=>i===1?p.map(x=>x.str==='1.014,50 TL'&&x.transform[5]===-90?{...x,str:'1.014,51 TL'}:x):p)));
+});
