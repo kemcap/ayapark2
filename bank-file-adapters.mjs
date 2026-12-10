@@ -43,20 +43,30 @@ function pdfLines(items){
 const datePrefix=/^\d{2}[./]\d{2}[./]\d{4}(?:\s|$)/;
 const legacyRow=/^(\d{2}\.\d{2}\.\d{4})\s+(?:\d{2}\.\d{2}\.\d{4}\s+)?(.*?)\s+(-?[\d,]+\.\d{2})\s+(\d{2}:\d{2}:\d{2})\s+(-?[\d,]+\.\d{2})\s+(\d+)$/;
 const modernRow=/^(\d{2}\/\d{2}\/\d{4})\s+(\d{2}:\d{2}:\d{2})\s+(.*?)\s+(-?[\d.]+,\d{2})\s*TL\s+(-?[\d.]+,\d{2})\s*TL$/;
+const foldPdf=s=>String(s).normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+function summaryHeader(lines){return lines.findIndex(l=>foldPdf(l.text)==='tarihvalortarihiaciklamaislemtutariguncelbakiye');}
+function summaryColumns(line,n){
+ const h=line.items;
+ const anchor=name=>{const target=foldPdf(name);for(let i=0;i<h.length;i++){let key='';for(let j=i;j<Math.min(i+12,h.length);j++){key+=foldPdf(h[j].text);if(key===target)return h[i].x;if(!target.startsWith(key))break;}}return null;};
+ const dx=anchor('Açıklama'),ax=anchor('İşlem Tutarı'),vx=anchor('Valör Tarihi'),bx=anchor('Güncel Bakiye');
+ if([dx,ax,vx,bx].every(Number.isFinite)&&vx<dx&&dx<ax&&ax<bx)return [(vx+dx)/2,ax-18,(ax+bx)/2];
+ const tx=anchor('Tarih');
+ if(Number.isFinite(tx)&&Number.isFinite(bx)&&bx-tx>250&&bx-tx<500){const scale=(bx-tx)/(423.34-50.94);return [tx+(135-50.94)*scale,tx+(262-50.94)*scale,tx+(352-50.94)*scale];}
+ if(h.length===1&&Math.abs(h[0].x-50.94)<8)return [135,262,352];
+ fail('pdf-layout',n);
+}
 function summaryPdf(pages){
  let records=[],opening=null,closing=null,removed=0,lastDate=null;
  const moneyPattern=/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}\s*TL$/;
  const datePattern=/^\d{2}\.\d{2}\.\d{4}$/;
  for(let p=0;p<pages.length;p++){
-  const n=p+1,lines=pdfLines(pages[p]),head=lines.findIndex(l=>/Tarih/.test(l.text)&&/Valör Tarihi/.test(l.text)&&/Açıklama/.test(l.text)&&/İşlem Tutarı/.test(l.text)&&/Güncel Bakiye/.test(l.text));
-  if(head<0||!lines.slice(0,head).some(l=>l.text==='Hesap Özeti'))fail('pdf-layout',n);
-  const h=lines[head].items,dx=h.find(i=>i.text.includes('Açıklama'))?.x,ax=h.find(i=>i.text.includes('İşlem Tutarı'))?.x,vx=h.find(i=>i.text.includes('Valör'))?.x,bx=h.find(i=>i.text.includes('Güncel Bakiye'))?.x;
-  if(![dx,ax,vx,bx].every(Number.isFinite)||!(vx<dx&&dx<ax&&ax<bx))fail('pdf-layout',n);
-  const dmin=(vx+dx)/2,dmax=ax-18,bmin=(ax+bx)/2;
+  const n=p+1,lines=pdfLines(pages[p]),head=summaryHeader(lines);
+  if(head<0)fail('pdf-layout',n);
+  const [dmin,dmax,bmin]=summaryColumns(lines[head],n);
   const col=(l,min,max)=>l.items.filter(i=>i.x>=min&&i.x<max).map(i=>i.text).join(' ').trim();
   const pending=[];let footer=false,rows=0;
   for(const l of lines.slice(head+1)){
-   if(/^Yapı ve Kredi Bankası A\.Ş\./.test(l.text)){if(pending.length)fail('pdf-row',n);footer=true;continue;}
+   if(foldPdf(l.text).startsWith('yapivekredibankasias')){if(pending.length)fail('pdf-row',n);footer=true;continue;}
    if(footer){if(datePrefix.test(l.text))fail('pdf-row',n);continue;}
    const dates=l.items.filter(i=>i.x<dmin).map(i=>i.text).join(' ').trim().split(/\s+/);
    const desc=col(l,dmin,dmax),amount=col(l,dmax,bmin),balance=col(l,bmin,Infinity);
@@ -69,9 +79,10 @@ function summaryPdf(pages){
    if(lastDate&&date<lastDate)fail('pdf-row',n);lastDate=date;
    let description=[...pending,desc].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();pending.length=0;
    const cents=decimalCents(amount.replace(/\s*TL$/,'')),balance_cents=decimalCents(balance.replace(/\s*TL$/,''));
-   if(/^(AÇILIŞ|KAPANIŞ) BAKİYESİ\s*:?$/u.test(description)){
+   const marker=foldPdf(description);
+   if(marker==='acilisbakiyesi'||marker==='kapanisbakiyesi'){
     if(cents!==0||dates.length!==1)fail('pdf-row',n);
-    if(description.startsWith('AÇILIŞ')){if(opening!==null||records.length||p!==0)fail('pdf-row',n);opening=balance_cents;}
+    if(marker==='acilisbakiyesi'){if(opening!==null||records.length||p!==0)fail('pdf-row',n);opening=balance_cents;}
     else{if(opening===null||!records.length||p!==pages.length-1||records.at(-1).balance_cents!==balance_cents)fail('pdf-row',n);closing=balance_cents;}
     rows++;continue;
    }
@@ -86,7 +97,7 @@ function summaryPdf(pages){
  return {raw:csv(records.map(r=>[r.date,'','',r.description,r.cents>0?centsText(r.cents):'',r.cents<0?centsText(-r.cents):'','','',centsText(r.balance_cents)])),metadata:{format:'pdf',layout:'summary',pages:pages.length,rows:records.length,missingReferences:records.length,identifiersRemoved:removed}};
 }
 export function pdfPagesToCsv(pages){
- if(!pages.length||pages.length>100)fail('pages');if(pdfLines(pages[0]).some(l=>/Valör Tarihi/.test(l.text)&&/Güncel Bakiye/.test(l.text)&&/İşlem Tutarı/.test(l.text)&&/Açıklama/.test(l.text)))return summaryPdf(pages);let layout=null,pending=[],records=[],descriptionX,amountX,removed=0;
+ if(!pages.length||pages.length>100)fail('pages');if(summaryHeader(pdfLines(pages[0]))>=0)return summaryPdf(pages);let layout=null,pending=[],records=[],descriptionX,amountX,removed=0;
  for(let p=0;p<pages.length;p++){
   const lines=pdfLines(pages[p]),head=lines.findIndex(l=>/Tarih/.test(l.text)&&/Açıklama/.test(l.text)&&/Bakiye/.test(l.text));
   if(head<0)fail('pdf-layout',p+1);const line=lines[head],type=/Valör/.test(line.text)?'legacy':/Saat/.test(line.text)?'modern':null;
