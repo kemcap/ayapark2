@@ -16,7 +16,7 @@ test('new person has optional contact/notes and is stored centrally once',()=>{c
 test('one person can have multiple roles and units, multiple tenants and owners are allowed',()=>{const s=state();for(const role of ['owner','tenant','representative'])assign(s,'A-7',role);assign(s,'B-3','owner');assign(s,'A-7','owner','demo-owner');assign(s,'A-7','tenant','demo-former');assert.equal(s.data.links.filter(l=>l.unit_id==='A-7'&&l.active).length,5);assert(s.data.links.some(l=>l.unit_id==='B-3'&&l.person_id==='demo-tenant'));});
 test('role change archives the old role without rewriting historical debt identity',()=>{const s=state(),old=s.data.links.find(l=>l.id==='demo-tenant-link'),before=JSON.stringify(s.data.charges);command(s,'assignment_edit',{id:old.id,revision:1,role:'owner',first_name:'Sakin',last_name:'Örnek',phone:'555',email:'',notes:'Changed'});assert.equal(s.data.links.find(l=>l.id===old.id).active,false);assert(s.data.links.some(l=>l.person_id===old.person_id&&l.unit_id===old.unit_id&&l.role==='owner'&&l.active));assert.equal(JSON.stringify(s.data.charges),before);assert.equal(s.data.persons.find(p=>p.id===old.person_id).phone,'555');});
 test('an extra role can be added while preserving other existing roles',()=>{const s=state(),l=assign(s,'A-7','representative');assign(s,'A-7','owner');command(s,'assignment_edit',{id:l.id,revision:1,role:'representative',additional_role:'tenant'});assert.deepEqual(s.data.links.filter(l=>l.unit_id==='A-7'&&l.active).map(l=>l.role).sort(),['owner','representative','tenant']);});
-for(const role of ['owner','tenant','representative'])for(const reason of ['mistake','ended','other'])test(role+' removal archives only the selected role: '+reason,()=>{const s=state(),l=assign(s,'A-1',role),other=assign(s,'A-1',role==='owner'?'tenant':'owner'),before=JSON.stringify(s.data.charges),count=s.data.persons.length;command(s,'assignment_remove',{id:l.id,revision:1,reason,note:reason==='other'?'Optional':''});const removed=s.data.links.find(x=>x.id===l.id);assert.equal(removed.active,false);assert.equal(removed.archive_reason,reason);assert.equal(removed.ends_on,null);assert(removed.archived_at);assert(s.data.links.find(x=>x.id===other.id).active);assert.equal(s.data.persons.length,count);assert.equal(JSON.stringify(s.data.charges),before);});
+for(const role of ['owner','tenant','representative'])for(const reason of ['mistake','ended','other'])test(role+' removal archives only the selected role: '+reason,()=>{const s=state(),l=assign(s,'A-1',role),other=assign(s,'A-1',role==='owner'?'tenant':'owner'),before=JSON.stringify(s.data.charges),count=s.data.persons.length;command(s,'assignment_remove',{id:l.id,revision:1,reason,note:reason==='other'?'Optional':'',...(role==='tenant'&&reason!=='mistake'?{ends_on:'2026-09-09'}:{})});const removed=s.data.links.find(x=>x.id===l.id);assert.equal(removed.active,false);assert.equal(removed.archive_reason,reason);assert.equal(removed.ends_on,role==='tenant'&&reason!=='mistake'?'2026-09-09':null);assert(removed.archived_at);assert(s.data.links.find(x=>x.id===other.id).active);assert.equal(s.data.persons.length,count);assert.equal(JSON.stringify(s.data.charges),before);});
 test('restoring creates an active entry and retains the removed record and charges',()=>{const s=state(),l=assign(s,'A-1','representative');command(s,'assignment_remove',{id:l.id,reason:'mistake'});command(s,'assignment_restore',{id:l.id,revision:2});assert(s.data.links.find(x=>x.id===l.id).active===false);assert.equal(s.data.links.filter(x=>x.unit_id==='A-1'&&x.person_id===l.person_id&&x.role===l.role&&x.active).length,1);});
 test('dates are annotations; explicit activity determines current role',()=>{const s=state(),l=assign(s,'A-7','owner');command(s,'assignment_edit',{id:l.id,role:'owner',starts_on:'2010-01-01',ends_on:'2011-01-01'});assert(activeAt(s.data.links.find(x=>x.id===l.id)));const p=payloadFor('assignment_edit',dataForm({role:'owner',first_name:'Sakin',last_name:'Örnek'}),buildForm(s,'assignment_edit',{id:l.id}).context);assert.equal(p.starts_on,null);assert.equal(p.ends_on,null);});
 test('retry is idempotent and stale edits fail without modifying data',()=>{const s=state(),l=assign(s),p={id:l.id,revision:1,reason:'mistake',request_id:'stable'};command(s,'assignment_remove',p);const count=s.data.audit.length;command(s,'assignment_remove',p);assert.equal(s.data.audit.length,count);const before=JSON.stringify(s.data);assert.throws(()=>command(s,'assignment_edit',{id:l.id,revision:1,role:'owner'}));assert.equal(JSON.stringify(s.data),before);});
@@ -28,7 +28,7 @@ test('German and Turkish removal reasons and simple UI labels are complete',()=>
 
 test('archived assignment uses former role labels, preserves old debt and keeps the current person separate',()=>{
  const s=state(),old=assign(s,'A-7','tenant','demo-tenant');
- command(s,'assignment_remove',{id:old.id,revision:old.revision??1,reason:'ended'});
+ command(s,'assignment_remove',{id:old.id,revision:old.revision??1,reason:'ended',ends_on:'2026-09-09'});
  const archived=s.data.links.find(l=>l.id===old.id);
  s.data.charges.push({id:'old-history-debt',unit_id:'A-7',person_id:archived.person_id,link_id:archived.id,category:'İcra',label:'Historical balance',cents:662000,due_on:'2026-10-09'});
  const html=unitDetailV3(s,'A-7');
@@ -51,4 +51,23 @@ test('former ownership and representation are labeled explicitly in the history'
  const html=unitDetailV3(s,'A-7');
  assert(html.includes('Eski ev sahibi'));
  assert(html.includes('Eski yetkili kişi'));
+});
+
+
+test('tenant removal requires an explicit date; old charges and payments are unchanged',()=>{
+ const s=state(),l=assign(s,'A-7','tenant','demo-tenant');
+ const b=buildForm(s,'assignment_remove',{id:l.id});
+ assert(b.body.includes('name="ends_on"'));
+ assert.throws(()=>payloadFor('assignment_remove',dataForm({reason:'ended'}),b.context));
+ const p=payloadFor('assignment_remove',dataForm({reason:'ended',ends_on:'2026-09-09'}),b.context);
+ const before=JSON.stringify([s.data.charges,s.data.allocations]);
+ command(s,'assignment_remove',p);
+ const archived=s.data.links.find(x=>x.id===l.id);
+ assert.equal(archived.ends_on,'2026-09-09');
+ assert.equal(archived.active,false);
+ assert.equal(JSON.stringify([s.data.charges,s.data.allocations]),before);
+ assert.throws(()=>command(s,'assignment_restore',{id:l.id,revision:archived.revision}));
+ assert.throws(()=>command(s,'assignment_add',{unit_id:'A-7',person_id:l.person_id,role:'tenant',starts_on:'2026-09-01'}));
+ const newRecord=command(s,'assignment_add',{unit_id:'A-7',person_id:l.person_id,role:'tenant',starts_on:'2026-09-10'});
+ assert(newRecord.id!==l.id);
 });

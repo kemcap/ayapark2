@@ -12,11 +12,11 @@ const select=(name,label,options,value='')=>`<label class="field">${tr(label)}<s
 const field=(name,label,type='text',value='',attrs='')=>`<label class="field">${tr(label)}<input name="${name}" aria-label="${e(tr(label))}" type="${type}" value="${e(value)}" ${attrs}></label>`;
 const notes=value=>`<label class="field">${tr('Notlar (isteğe bağlı)')}<textarea name="notes" rows="3" maxlength="5000">${e(value||'')}</textarea></label>`;
 const personFields=p=>field('first_name','Ad','text',p?.first_name||'','required maxlength="75"')+field('last_name','Soyad','text',p?.last_name||'','required maxlength="75"')+field('phone','Telefon (isteğe bağlı)','tel',p?.phone||'','maxlength="60"')+field('email','E-posta (isteğe bağlı)','email',p?.email||'','maxlength="254"')+notes(p?.notes);
-const dates=l=>`<details class="assignment-more"><summary>${tr('Diğer bilgiler (isteğe bağlı)')}</summary><p class="fine">${tr('Tarihler yalnızca bilgi içindir. Güncel rolü veya dairenin kullanımını değiştirmez.')}</p>${field('starts_on','Başlangıç (isteğe bağlı)','date',l?.starts_on||'')}<label class="field">${tr('Bitiş (isteğe bağlı)')}<input name="ends_on" type="date" value="${e(l?.ends_on||'')}"><small data-owner-auto-note hidden>${tr('Automatisch: ein Tag vor dem nächsten Eigentümer')}</small></label></details>`;
+const dates=l=>`<details class="assignment-more"><summary>${l?.role==='tenant'?transferText('Mietzeitraum','Kiracılık dönemi','Tenancy period'):tr('Diğer bilgiler (isteğe bağlı)')}</summary><p class="fine">${l?.role==='tenant'?transferText('Das Enddatum beendet die Mietzuordnung. Bereits erstellte Forderungen bleiben unverändert.','Bitiş tarihi kiracılık kaydını sona erdirir. Önceden oluşturulan borçlar değiştirilmez.','The end date closes the tenancy. Existing charges remain unchanged.'):tr('Tarihler yalnızca bilgi içindir. Güncel rolü veya dairenin kullanımını değiştirmez.')}</p>${field('starts_on','Başlangıç (isteğe bağlı)','date',l?.starts_on||'')}<label class="field">${tr('Bitiş (isteğe bağlı)')}<input name="ends_on" type="date" value="${e(l?.ends_on||'')}" ${l?.role==='tenant'?'max="'+today()+'"':''}><small data-owner-auto-note hidden>${tr('Automatisch: ein Tag vor dem nächsten Eigentümer')}</small></label></details>`;
 export function buildAssignmentForm(d,action,args={}){
  const l=d.links.find(x=>x.id===args.id),p=d.persons.find(x=>x.id===(l?.person_id||args.person));
  if(action!=='assignment_add'&&!l)throw Error(tr('Kayıt bulunamadı.'));
- const unit=args.unit||l?.unit_id||d.units[0]?.id,context={request_id:randomId(),id:l?.id,unit_id:unit,person_id:p?.id,revision:l?.revision??1};
+ const unit=args.unit||l?.unit_id||d.units[0]?.id,context={request_id:randomId(),id:l?.id,unit_id:unit,person_id:p?.id,revision:l?.revision??1,assignment_role:l?.role,assignment_start:l?.starts_on};
  const unitName=d.units.find(u=>u.id===unit)?.code||'',role=assignmentRoles.find(([v])=>v===l?.role)?.[1]||'';
  const intro=`<p class="assignment-context"><strong>${e(unitName)}</strong>${p?' · '+e(p.full_name):''}${role?' · '+e(tr(role)):''}</p>`;
  let title,body;
@@ -36,7 +36,9 @@ export function buildAssignmentForm(d,action,args={}){
    `<p class="fine">${transferText('Keine automatische Schuldübertragung. Bei mehreren Eigentümern ist eine separate Prüfung erforderlich.','Borçlar otomatik devredilmez. Birden fazla malik varsa ayrı inceleme gerekir.','Debts are not automatically transferred. Multiple owners require a separate review.')}</p>`;
  }
  else if(action==='assignment_remove'){
-  title=tr('Rolü kaldır');body=intro+select('reason','Kaldırma nedeni',[['','Neden seçin'],...removalReasons(l.role)])+`<div id="removalNote" hidden>${field('note','Not (isteğe bağlı)','text','','maxlength="500"')}</div><p class="fine">${tr('Yalnızca bu dairedeki rol kaldırılır. Kişi, diğer roller ve açık borçlar korunur. İşlem geçmişte saklanır.')}</p>`;
+  title=tr('Rolü kaldır');body=intro+select('reason','Kaldırma nedeni',[['','Neden seçin'],...removalReasons(l.role)])+
+   (l.role==='tenant'?`<div id="tenantDeparture" hidden>${field('ends_on',transferText('Letzter Tag des Mietverhältnisses','Kiracılığın son günü (çıkış tarihi)','Last day of tenancy (move-out date)'),'date',l.ends_on||'',`max="${today()}"${l.starts_on?' min="'+e(l.starts_on)+'"':''}`)}<p class="fine">${transferText('Bis einschließlich dieses Datums bleibt der Mieter für fällige Beiträge zuständig. Danach gilt der nächste zuständige Bewohner bzw. Eigentümer. Bereits erstellte Forderungen und Zahlungen bleiben unverändert.','Bu tarih dahil, vadesi gelen aidatlar kiracıya aittir. Sonraki aidatlar yeni kiracıya veya malike yönelir. Önceden oluşturulan borçlar ve ödemeler değiştirilmez.','The tenant remains responsible for fees due through this date. Later fees go to the next tenant or owner. Existing charges and payments remain unchanged.')}</p></div>`:'')+
+   `<div id="removalNote" hidden>${field('note','Not (isteğe bağlı)','text','','maxlength="500"')}</div><p class="fine">${tr('Yalnızca bu dairedeki rol kaldırılır. Kişi, diğer roller ve açık borçlar korunur. İşlem geçmişte saklanır.')}</p>`;
  }else if(action==='assignment_restore'){
   title=tr('Rolü geri getir');body=intro+`<p>${tr('Bu rol yeniden güncel olarak eklenecek. Önceki kayıt geçmişte korunur.')}</p>`;
  }else if(action==='assignment_edit'){
@@ -70,6 +72,7 @@ export function updateAssignmentForm(container,d,changed=''){
   if(note)note.hidden=!computed;
  }
  const reason=container.querySelector('[name="reason"]'),note=container.querySelector('#removalNote');if(reason&&note){note.hidden=reason.value!=='other';note.querySelector('input').disabled=note.hidden;}
+ const departure=container.querySelector('#tenantDeparture');if(reason&&departure){departure.hidden=!['ended','other'].includes(reason.value);const input=departure.querySelector('[name="ends_on"]');input.disabled=departure.hidden;input.required=!departure.hidden;}
 }
 export function assignmentPayload(action,form,ctx){
  if(action==='assignment_owner_transfer'){
@@ -95,8 +98,17 @@ export function assignmentPayload(action,form,ctx){
   if(!assignmentRoles.some(([r])=>r===p.role))throw Error(tr('Geçerli bir rol seçin.'));
   for(const key of ['starts_on','ends_on']){if(p[key]&&!dateValid(p[key]))throw fieldError(tr('Geçerli bir tarih girin veya boş bırakın.'),key);p[key]=p[key]||null;}
   if(p.starts_on&&p.ends_on&&p.ends_on<p.starts_on)throw fieldError(tr('Bitiş tarihi başlangıç tarihinden önce olamaz.'),'ends_on');
+   if(p.role==='tenant'&&!p.historical&&p.ends_on){
+    if(action==='assignment_add')throw fieldError(transferText('Für beendete Mietverhältnisse früheren Mieter wählen.','Biten kiracılık için Eski Kiracı rolünü seçin.','Choose former tenant for an ended tenancy.'),'ends_on');
+    if(ctx.assignment_role==='tenant'&&p.ends_on>today())throw fieldError(transferText('Auszug darf nicht in der Zukunft liegen.','Çıkış tarihi bugünden sonra olamaz.','Move-out date cannot be in the future.'),'ends_on');
+   }
  }
- if(action==='assignment_remove'&&!['mistake','ended','other'].includes(p.reason))throw fieldError(tr('Kaldırma nedenini seçin.'),'reason');
+ if(action==='assignment_remove'){
+  if(!['mistake','ended','other'].includes(p.reason))throw fieldError(tr('Kaldırma nedenini seçin.'),'reason');
+  if(ctx.assignment_role==='tenant'&&p.reason!=='mistake'){
+   if(!dateValid(p.ends_on)||p.ends_on>today()||ctx.assignment_start&&p.ends_on<ctx.assignment_start)throw fieldError(transferText('Gültiges Auszugsdatum wählen.','Geçerli çıkış tarihini seçin.','Choose a valid move-out date.'),'ends_on');
+  }else delete p.ends_on;
+ }
  if(['assignment_add','assignment_edit','assignment_restore'].includes(action))p.mandates=[...(form.has('mandate_owners')?['owners']:[]),...(form.has('mandate_residents')?['residents']:[])];
  return p;
 }
@@ -114,16 +126,28 @@ function changeDemo(d,action,p){
  let pid=l?.person_id||p.person_id,id=l?.id;
  const add=(role,starts,ends,source)=>{
   const existing=d.links.find(x=>x.unit_id===unit&&x.person_id===pid&&x.role===role&&activeAt(x));if(existing)return existing.id;
+  if(role==='tenant'&&d.links.some(x=>x.unit_id===unit&&x.person_id===pid&&x.role==='tenant'&&!['mistake','duplicate_history','role_changed'].includes(x.archive_reason)&&(!x.ends_on||!starts||x.ends_on>=starts)&&(!ends||!x.starts_on||x.starts_on<=ends)))throw Error(transferText('Überlappender Mietzeitraum.','Bu kişinin çakışan kiracılık kaydı var. Tarihleri kontrol edin.','This person has an overlapping tenancy. Check the dates.'));
   const row={id:randomId(),unit_id:unit,person_id:pid,role,active:true,starts_on:starts||null,ends_on:ends||null,revision:1,responsibility:source?.responsibility||'',primary_contact:source?.primary_contact||false};d.links.push(row);return row.id;
  };
- if(action==='assignment_remove'){if(!['mistake','ended','other'].includes(p.reason))throw fieldError(tr('Kaldırma nedenini seçin.'),'reason');Object.assign(l,{active:false,archived_at:new Date().toISOString(),archive_reason:p.reason,archive_note:p.note||'',revision:(l.revision??1)+1});}
- else if(action==='assignment_restore'){id=add(l.role,l.starts_on,l.ends_on,l);}
+ if(action==='assignment_remove'){if(!['mistake','ended','other'].includes(p.reason))throw fieldError(tr('Kaldırma nedenini seçin.'),'reason');
+  if(l.role==='tenant'&&p.reason!=='mistake'){
+   if(!dateValid(p.ends_on)||p.ends_on>today()||l.starts_on&&p.ends_on<l.starts_on)throw fieldError(transferText('Gültiges Auszugsdatum wählen.','Geçerli çıkış tarihini seçin.','Choose a valid move-out date.'),'ends_on');
+   l.ends_on=p.ends_on;
+  }
+  Object.assign(l,{active:false,archived_at:new Date().toISOString(),archive_reason:p.reason,archive_note:p.note||'',revision:(l.revision??1)+1});
+ }
+ else if(action==='assignment_restore'){if(l.role==='tenant'&&l.ends_on&&l.archive_reason!=='mistake')throw Error(transferText('Neuen Mietbeginn erfassen.','Yeni kiracılık başlangıcıyla yeni kayıt ekleyin.','Add a new record with a new tenancy start date.'));id=add(l.role,l.starts_on,l.ends_on,l);}
  else {
   if(!assignmentRoles.some(([r])=>r===p.role))throw Error(tr('Geçerli bir rol seçin.'));
+  if(action==='assignment_add'&&p.role==='tenant'&&p.ends_on)throw Error('Choose former tenant for an ended tenancy.');
   if(action==='assignment_add'&&p.new_person){pid=randomId();d.persons.push({id:pid,first_name:p.first_name,last_name:p.last_name,full_name:p.first_name+' '+p.last_name,phone:p.phone||'',email:p.email||'',notes:p.notes||'',language:'tr'});}
   const person=d.persons.find(x=>x.id===pid);if(!person)throw Error(tr('Kişi seçin.'));
   if(action==='assignment_edit'||p.new_person){if(!(p.first_name??person.first_name)||!(p.last_name??person.last_name))throw Error(tr('Ad ve soyad gerekli.'));for(const key of ['first_name','last_name','phone','email','notes'])if(p[key]!==undefined)person[key]=p[key];person.full_name=person.first_name+' '+person.last_name;}
-  if(action==='assignment_edit'&&l.role===p.role){Object.assign(l,{starts_on:p.starts_on||null,ends_on:p.ends_on||null,revision:(l.revision??1)+1});}
+  if(action==='assignment_edit'&&l.role===p.role){
+   if(l.role==='tenant'&&p.ends_on&&(!dateValid(p.ends_on)||p.ends_on>today()||p.starts_on&&p.ends_on<p.starts_on))throw Error('Invalid move-out date');
+   Object.assign(l,{starts_on:p.starts_on||null,ends_on:p.ends_on||null,revision:(l.revision??1)+1});
+   if(l.role==='tenant'&&p.ends_on)Object.assign(l,{active:false,archive_reason:'ended',archive_note:'',archived_at:new Date().toISOString()});
+  }
   else {if(l)Object.assign(l,{active:false,archive_reason:'role_changed',archived_at:new Date().toISOString(),revision:(l.revision??1)+1});id=add(p.role,p.starts_on,p.ends_on,l);}
   if(p.additional_role&&p.additional_role!==p.role){if(!assignmentRoles.some(([r])=>r===p.additional_role))throw Error(tr('Geçerli bir rol seçin.'));add(p.additional_role,p.starts_on,p.ends_on);}
  }

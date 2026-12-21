@@ -1,6 +1,12 @@
 import {activeAt,creditAvailable} from './v3-domain.mjs?v=perf1';
-import {remaining,unassigned} from './ledger.mjs?v=20261105-owner-transfer';
-export const financeLinkAt=(l,day,{historical=false}={})=>(historical?((l.active!==false&&!l.archived_at)||!!(l.starts_on&&l.ends_on)):(l.active!==false&&!l.archived_at))&&(!l.starts_on||l.starts_on<=day)&&(!l.ends_on||l.ends_on>=day);
+import {remaining,unassigned} from './ledger.mjs?v=20261221-tenant-period';
+// Archived dates are evidence only for a confirmed, bounded relationship; never for an erroneous or duplicate record.
+export const financeLinkAt=(l,day,{historical=false,monthly=false}={})=>{
+ const current=l.active!==false&&!l.archived_at;
+ const datedHistory=!!(l.starts_on&&l.ends_on)&&!['mistake','duplicate_history','person_archived','role_changed'].includes(l.archive_reason);
+ const confirmedExit=l.role==='tenant'&&!!l.ends_on&&['ended','other'].includes(l.archive_reason);
+ return (current||(historical&&datedHistory)||(monthly&&(datedHistory||confirmedExit)))&&(!l.starts_on||l.starts_on<=day)&&(!l.ends_on||l.ends_on>=day);
+};
 export const chargeCategories=['Genel Gider / İşletme','Bakım ve Onarım','Demirbaş'];
 export const debtGroup=c=>!c.debt_group||c.debt_group==='legacy'?'legacy:'+c.category:c.debt_group;
 export function amountCents(raw){
@@ -28,7 +34,7 @@ export function batchPreview(d,p){
  if(capital&&!p.liability_on)throw Error('Verantwortlichkeitsdatum für Sonderumlage erforderlich.');
  const levy=capital?p.liability_on:null;
  const monthly=!capital&&(p.category==null||(p.category===''&&p.distribution==='per_unit'));
- return rows.map(row=>{const link=d.links.find(l=>l.id===p.debtors?.[row.unit_id]&&l.unit_id===row.unit_id&&(monthly?['owner','tenant'].includes(l.role):l.role==='owner')&&financeLinkAt(l,levy||p.due_on,{historical:!!levy}));if(!link)throw Error('Her daire için sorumlu kişiyi seçin.');return {...row,link_id:link.id,person_id:link.person_id};});
+ return rows.map(row=>{const link=d.links.find(l=>l.id===p.debtors?.[row.unit_id]&&l.unit_id===row.unit_id&&(monthly?['owner','tenant'].includes(l.role):l.role==='owner')&&financeLinkAt(l,levy||p.due_on,{historical:!!levy,monthly}));if(!link)throw Error('Her daire için sorumlu kişiyi seçin.');return {...row,link_id:link.id,person_id:link.person_id};});
 }
 export function paymentPlan(d,{entry_id,unit_id,person_id,group}){
  const entry=d.transactions.find(t=>t.id===entry_id);if(!entry||entry.cents<=0||entry.reversal_of||d.transactions.some(t=>t.reversal_of===entry_id))throw Error('Geçerli tahsilat bulunamadı.');
