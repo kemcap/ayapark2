@@ -41,7 +41,7 @@ test('a manager cannot remove themself or the last manager',()=>{
 });
 
 test('SQL procedure revokes membership only and records audit trail',()=>{
- const sql=readFileSync(new URL('../supabase/migrations/20261024194000_remove_management_member.sql',import.meta.url),'utf8');
+ const sql=readFileSync(new URL('../supabase/migrations/20261024165055_remove_management_member_safeguarded.sql',import.meta.url),'utf8');
  assert.match(sql,/auth\.uid\(\)/);
  assert.match(sql,/role='manager'/);
  assert.match(sql,/pg_advisory_xact_lock/);

@@ -8,3 +8,4 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
  (ay2_private.can(x.site_id,'finance') OR ay2_private.own_person(x.person_id) OR ay2_private.can_view_unit_debts(x.site_id,x.unit_id)));
 $$;
 COMMIT;
+

@@ -1,6 +1,3 @@
--- Applied to Supabase migration history as 20261023212834.
--- Permit Wohnungsvertreter without full ownership history.
--- Owner/tenant coverage rules and financial records remain unchanged.
 DO $patch_representative$
 DECLARE
   definition text;

@@ -26,7 +26,7 @@ test('provider category migration backfills data, edits displayed notes and prot
    "select set_config('app.current_user','"+admin+"',false);"
   ];
   await db.exec(ddl.join('\n'));
-  await db.exec(await readFile(new URL('../supabase/migrations/20261031172000_multi_provider_categories.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261031140812_multi_provider_categories_and_editable_notes.sql',import.meta.url),'utf8'));
   assert.deepEqual((await db.query('select categories from public.ay3_providers where id=$1',[provider])).rows[0].categories,['Elektrik']);
   await db.query('select public.ay3_manage_provider_category($1::uuid,$2::text,$3::text,$4::uuid)',[site,'add','Su arıtma',null]);
   const payload={id:provider,name:'Existing',categories:['Elektrik','Su arıtma'],status:'preferred',edit_note_id:note,edit_note_body:'Edited note'};

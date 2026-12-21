@@ -76,3 +76,4 @@ grant execute on function public.ay3_release_report(uuid,uuid,text,uuid,boolean)
 -- Anonymous access is intentional and limited to explicitly published scalar aggregates.
 grant execute on function public.ay3_public_report_summaries(uuid) to anon,authenticated;
 commit;
+

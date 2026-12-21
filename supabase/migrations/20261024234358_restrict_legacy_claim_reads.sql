@@ -21,3 +21,4 @@ DO $verify$ BEGIN
   RAISE EXCEPTION 'Legacy financial rows changed unexpectedly';
  END IF;
 END;$verify$;
+

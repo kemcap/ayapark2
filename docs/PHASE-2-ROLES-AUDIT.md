@@ -114,7 +114,7 @@ Die bestehenden `npm test`-Dateien und Anwendungsmodule wurden in diesem Arbeits
 
 ## Abgeschlossener Folgeschritt: kritische Finanzkorrekturen
 
-**Vorbereitet und lokal getestet, nicht veröffentlicht:** Migration `supabase/migrations/20261029212437_phase2_superadmin_finance_corrections.sql` ergänzt in beiden tatsächlich buchenden Funktionen `command` und `command_v2` eine Superadmin-Prüfung für `reverse`, `unallocate`, `void_charge`, `void_credit`. Sie erfolgt vor jeder ID-/Payload-Auswertung. V5 unterstützt diese vier Korrekturaktionen nicht; reguläre V5-Zuordnungen erreichen weiterhin den geschützten Legacy-Kern. Ein Schutz nur im public-RPC wäre wegen vorhandener privater Aufrufpfade unzureichend.
+**Vorbereitet und lokal getestet, nicht veröffentlicht:** Migration `supabase/migrations/20261029215728_phase2_superadmin_finance_corrections.sql` ergänzt in beiden tatsächlich buchenden Funktionen `command` und `command_v2` eine Superadmin-Prüfung für `reverse`, `unallocate`, `void_charge`, `void_credit`. Sie erfolgt vor jeder ID-/Payload-Auswertung. V5 unterstützt diese vier Korrekturaktionen nicht; reguläre V5-Zuordnungen erreichen weiterhin den geschützten Legacy-Kern. Ein Schutz nur im public-RPC wäre wegen vorhandener privater Aufrufpfade unzureichend.
 
 Die Migration enthält vollständige unveränderte Funktionssnapshots mit dieser einen ergänzten Autorisierung. Signaturen/OIDs, bestehende ACLs, SECURITY-DEFINER-Eigenschaft und search_path bleiben erhalten. Ein vorgeschalteter Body-Hashvergleich akzeptiert nur die geprüfte Ausgangsfassung oder dieselbe bereits gehärtete Fassung. Backend-Drift führt zum atomaren Abbruch; keine unbekannten neueren Funktionsänderungen überschreiben.
 

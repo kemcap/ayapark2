@@ -42,3 +42,4 @@ end;$$;
 revoke all on function public.ay6_set_claim_hold(uuid,uuid,uuid,int,boolean,text,boolean),public.ay6_claim_hold_workspace(uuid) from public,anon;
 grant execute on function public.ay6_set_claim_hold(uuid,uuid,uuid,int,boolean,text,boolean),public.ay6_claim_hold_workspace(uuid) to authenticated;
 commit;
+

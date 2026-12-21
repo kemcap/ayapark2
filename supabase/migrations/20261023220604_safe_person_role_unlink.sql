@@ -1,11 +1,7 @@
--- Applied via Supabase migration 20261023220604.
--- Erroneous role assignments can be deleted without deleting people or money records.
-CREATE OR REPLACE FUNCTION ay2_private.unlink_relationship(s uuid, p jsonb)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+-- Remove an erroneously created apartment role, but never erase the person or financial history.
+-- The original assignment is kept as a before-image in the audit log.
+CREATE OR REPLACE FUNCTION ay2_private.unlink_relationship(s uuid,p jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE
  req uuid:=nullif(p->>'request_id','')::uuid;
  l public.ay3_links;
@@ -61,16 +57,16 @@ BEGIN
  VALUES(s,auth.uid(),'unlink',l.id,
   jsonb_build_object('request_id',req,'payload',p,'before',to_jsonb(l),'reason',p->>'reason','result',result));
  RETURN result;
-END;$function$;
+END;$$;
 REVOKE ALL ON FUNCTION ay2_private.unlink_relationship(uuid,jsonb) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION ay2_private.unlink_relationship(uuid,jsonb) TO authenticated;
 
 DO $patch$
-DECLARE def text;anchor text:='IF p_action=''relationship_change'' THEN RETURN ay2_private.change_relationship(p_site,p_payload);END IF;';
+DECLARE body text;anchor text:='IF p_action=''relationship_change'' THEN RETURN ay2_private.change_relationship(p_site,p_payload);END IF;';
 BEGIN
- def:=pg_get_functiondef('public.ay2_command(uuid,text,jsonb)'::regprocedure);
- IF strpos(def,'ay2_private.unlink_relationship')=0 THEN
-  IF strpos(def,anchor)=0 THEN RAISE EXCEPTION 'Unexpected command wrapper, cannot patch safely';END IF;
-  EXECUTE replace(def,anchor,anchor||E'\n   IF p_action=''unlink'' THEN RETURN ay2_private.unlink_relationship(p_site,p_payload);END IF;');
+ body:=pg_get_functiondef('public.ay2_command(uuid,text,jsonb)'::regprocedure);
+ IF strpos(body,'ay2_private.unlink_relationship')=0 THEN
+  IF strpos(body,anchor)=0 THEN RAISE EXCEPTION 'Unexpected command wrapper: review before patching'; END IF;
+  EXECUTE replace(body,anchor,anchor||E'\n   IF p_action=''unlink'' THEN RETURN ay2_private.unlink_relationship(p_site,p_payload);END IF;');
  END IF;
 END;$patch$;

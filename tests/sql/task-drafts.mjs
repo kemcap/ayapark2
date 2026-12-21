@@ -7,7 +7,7 @@ const check=(name,value)=>{assert(value,name);passed++;};
 const as=async n=>{await db.exec('reset role;set role authenticated');await q("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:u(n),role:'authenticated'})]);};
 const deny=async f=>{await assert.rejects(f,{code:'42501'});passed++;};
 try{
- for(const f of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025194333_v5_notifications_finance.sql','../../supabase/migrations/20261029212437_phase2_superadmin_finance_corrections.sql','../../supabase/migrations/20261029214410_phase2_task_grants_charge_drafts.sql','../../supabase/migrations/20261029221256_phase2_draft_workflow_integration.sql'])await db.exec(await readFile(new URL(f,import.meta.url),'utf8'));
+ for(const f of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025210343_v5_notifications_finance.sql','../../supabase/migrations/20261029215728_phase2_superadmin_finance_corrections.sql','../../supabase/migrations/20261029221645_phase2_task_grants_charge_drafts.sql','../../supabase/migrations/20261029221649_phase2_draft_workflow_integration.sql'])await db.exec(await readFile(new URL(f,import.meta.url),'utf8'));
  await db.exec(`insert into public.site_staff_memberships(site_id,user_id,role) values('${s}','${u(2)}','deputy');`);
  const tasks=['people_manage','occupancy_invite','charges_prepare','bank_reconcile','announcements_publish'];
  for(const task of tasks){

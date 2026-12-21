@@ -2,9 +2,9 @@ import {PGlite} from '@electric-sql/pglite';import {readFile} from 'node:fs/prom
 const db=new PGlite();let passed=0;const id=n=>'6f000000-0000-0000-0000-'+String(n).padStart(12,'0');const hash=n=>String(n).repeat(64);
 const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];const check=(label,v)=>{assert(v,label);passed++;};const denied=async(sql,args)=>{let fail=false;try{await db.query(sql,args);}catch{fail=true;}check('denied',fail);};
 try{
- for(const path of ['./schema.sql','../../supabase/migrations/20261026_email_free_whatsapp_activation.sql','../../supabase/auth-phase3.sql','../../supabase/auth-phase4.sql','../../supabase/auth-phase5.sql','../../supabase/auth-phase6.sql','../../supabase/auth-phase8.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
+ for(const path of ['./schema.sql','../../supabase/migrations/20261026142050_ay3_email_free_invitation_tokens_20261026.sql','../../supabase/auth-phase3.sql','../../supabase/auth-phase4.sql','../../supabase/auth-phase5.sql','../../supabase/auth-phase6.sql','../../supabase/auth-phase8.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
  await db.exec('alter table auth.users add column encrypted_password text,add column email_confirmed_at timestamptz,add column phone_confirmed_at timestamptz,add column last_sign_in_at timestamptz,add column deleted_at timestamptz,add column banned_until timestamptz');
- await db.exec(await readFile(new URL('../../supabase/migrations/20261027174427_people_invitation_eligibility.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261027193610_people_invitation_eligibility.sql',import.meta.url),'utf8'));
  await db.exec(`insert into auth.users(id,email) values('${id(1)}','manager@example.invalid'),('${id(2)}','emailonly@example.invalid'),('${id(3)}','alien@example.invalid'),('${id(4)}','resident-905321234567@ayapark2.invalid');
  insert into public.site_sites(id,slug,name) values('${id(10)}','integration-qa','Synthetic');
  insert into public.site_blocks(id,site_id,code) values('${id(11)}','${id(10)}','A');

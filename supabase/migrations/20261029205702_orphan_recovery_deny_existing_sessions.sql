@@ -1,4 +1,3 @@
--- Reject silent reuse when the old Auth identity still has server-side sessions.
 CREATE OR REPLACE FUNCTION public.ay_auth_claim_orphan_recovery(p_token_hash text, p_user uuid)
  RETURNS boolean
  LANGUAGE plpgsql
@@ -98,8 +97,3 @@ BEGIN
  RETURN jsonb_build_object('state','recoverable','user_id',account.id);
 END $function$
 ;
-
-REVOKE ALL ON FUNCTION public.ay_auth_orphan_candidate(uuid,uuid,text,text,boolean) FROM PUBLIC,anon,authenticated;
-REVOKE ALL ON FUNCTION public.ay_auth_claim_orphan_recovery(text,uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.ay_auth_orphan_candidate(uuid,uuid,text,text,boolean) TO service_role;
-GRANT EXECUTE ON FUNCTION public.ay_auth_claim_orphan_recovery(text,uuid) TO service_role;

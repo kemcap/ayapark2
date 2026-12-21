@@ -54,3 +54,4 @@ BEGIN
   '  res:=ay2_private.command(s,''link'',p||jsonb_build_object(''role'',''tenant'',''unit_id'',l.unit_id,''ends_on'',null,''starts_on'',start_date,''start_unknown'',false));');
  EXECUTE definition;
 END;$patch$;
+

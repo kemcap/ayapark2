@@ -70,7 +70,7 @@ Die Belege in `qa/results/` enthalten ausschließlich synthetische Daten. Deskto
 
 ## F. Migration und sichere Einführung
 
-Migration: `supabase/migrations/20261025194333_v5_notifications_finance.sql`, über Supabase CLI erzeugt. Additive Felder/Tabellen, RLS und gezielt erweiterte Funktionen/Policies. Keine Löschung oder Umschreibung bestehender Finanzdatensätze. Historische Gruppen erhalten einen konservativen Kategorie-Rückfall; keine automatische Umklassifizierung.
+Migration: `supabase/migrations/20261025210343_v5_notifications_finance.sql`, über Supabase CLI erzeugt. Additive Felder/Tabellen, RLS und gezielt erweiterte Funktionen/Policies. Keine Löschung oder Umschreibung bestehender Finanzdatensätze. Historische Gruppen erhalten einen konservativen Kategorie-Rückfall; keine automatische Umklassifizierung.
 
 **Noch nicht auf Produktion angewandt.** Vor Einführung:
 

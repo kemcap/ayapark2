@@ -15,7 +15,7 @@
 
 ## Dateien
 
-- `supabase/migrations/20261027143000_person_archive_purge.sql`: Datenbankspalten, geschützte RPC, Sperre für Wiederaktivierung archivierter Personen.
+- `supabase/migrations/20261027133706_person_archive_purge.sql`: Datenbankspalten, geschützte RPC, Sperre für Wiederaktivierung archivierter Personen.
 - `people-ui.mjs`: Personenliste mit Archiv-Filter, Hinweis und Aktionen.
 - `v3-forms.mjs`: Wahl der Aktion, Archivhinweis, Namensbestätigung und Wiederherstellung.
 - `app.mjs` / `api.mjs`: Befehlsrouting mit Serverkontrolle und synthetischem Demo-Verhalten.

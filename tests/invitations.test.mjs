@@ -61,7 +61,7 @@ test('public inspect and activate do not send manager bearer',async()=>{
  assert.equal(calls[2].init.headers.Authorization,'Bearer test-jwt');
 });
 test('backend stores hash-only one-time tokens and atomically claims access',async()=>{
- const sql=await readFile(new URL('../supabase/migrations/20261026_email_free_whatsapp_activation.sql',import.meta.url),'utf8');
+ const sql=await readFile(new URL('../supabase/migrations/20261026142050_ay3_email_free_invitation_tokens_20261026.sql',import.meta.url),'utf8');
  const edge=await readFile(new URL('../supabase/functions/ay3-whatsapp-invite/index.ts',import.meta.url),'utf8');
  assert.match(sql,/token_hash text not null unique/);
  assert.match(sql,/for update/);
@@ -89,7 +89,7 @@ test('invite activation UI has no mandatory email and requires password twice',a
 });
 
 test('phone invitation activation does not insert a text NULL into uuid person_id',async()=>{
- const sql=await readFile(new URL('../supabase/migrations/20261026_fix_invite_activation_uuid.sql',import.meta.url),'utf8');
+ const sql=await readFile(new URL('../supabase/migrations/20261026150057_fix_ay3_whatsapp_invite_person_id_uuid_20261026.sql',import.meta.url),'utf8');
  assert.match(sql,/insert into public\.site_resident_units\(unit_id,user_id,role,person_id,active\)/);
  assert.match(sql,/select distinct l\.unit_id,p_user,l\.role,null::uuid,true/);
  assert.doesNotMatch(sql,/select distinct l\.unit_id,p_user,l\.role,null,true/);

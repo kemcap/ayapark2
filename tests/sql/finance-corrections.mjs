@@ -10,7 +10,7 @@ const check=(name,value)=>{assert(value,name);passed++;};
 const as=async n=>{await db.exec('reset role;set role authenticated');await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:user(n),role:'authenticated'})]);};
 const command=(action,p)=>scalar('select public.ay2_command($1,$2,$3::jsonb)',[site,action,JSON.stringify(p)]);
 try{
- for(const f of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025194333_v5_notifications_finance.sql'])await db.exec(await readFile(new URL(f,import.meta.url),'utf8'));
+ for(const f of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025210343_v5_notifications_finance.sql'])await db.exec(await readFile(new URL(f,import.meta.url),'utf8'));
  const migration=(await readdir(new URL('../../supabase/migrations/',import.meta.url))).find(p=>p.endsWith('_phase2_superadmin_finance_corrections.sql'));
  assert(migration);
  const snapshot=()=>scalar("select jsonb_agg(jsonb_build_object('oid',oid,'acl',proacl,'config',proconfig,'definer',prosecdef) order by oid) from pg_proc where oid in ('ay2_private.command(uuid,text,jsonb)'::regprocedure,'ay2_private.command_v2(uuid,text,jsonb)'::regprocedure)");

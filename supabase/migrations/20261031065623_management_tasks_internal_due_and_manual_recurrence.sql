@@ -61,3 +61,4 @@ end;$$;
 revoke all on function public.ay6_save_task(uuid,uuid,uuid,int,text,text,uuid,date,text,text,uuid,uuid,uuid,boolean,text),public.ay6_task_workspace(uuid) from public,anon;
 grant execute on function public.ay6_save_task(uuid,uuid,uuid,int,text,text,uuid,date,text,text,uuid,uuid,uuid,boolean,text),public.ay6_task_workspace(uuid) to authenticated;
 commit;
+

@@ -29,3 +29,4 @@ BEGIN
  definition:=replace(definition,link_anchor,replace(link_anchor,E'\n elsif act=''end_link'' then',E'\n  if p->>''role''=''tenant'' then perform ay2_private.assert_tenant_owner_coverage(s,uid);end if;'||E'\n elsif act=''end_link'' then'));
  EXECUTE definition;
 END;$patch$;
+

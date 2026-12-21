@@ -295,3 +295,4 @@ end;
 $$;
 revoke all on function public.ay3_redeem_phone_invite(text,uuid) from PUBLIC,anon,authenticated;
 grant execute on function public.ay3_redeem_phone_invite(text,uuid) to service_role;
+

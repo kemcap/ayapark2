@@ -236,3 +236,4 @@ begin
  return jsonb_build_object('id',ident,'ok',true);
 end;
 $function$
+
