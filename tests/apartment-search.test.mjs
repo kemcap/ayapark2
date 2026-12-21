@@ -70,8 +70,8 @@ test('compact tile preserves co-owners without duplicating repeated links',()=>{
  s.data.persons=[{id:'p1',full_name:'Birinci Malik'},{id:'p2',full_name:'İkinci Malik'},{id:'p3',full_name:'Kiracı Kişi'}];
  s.data.links=[{unit_id:'x',person_id:'p1',role:'owner',active:true},{unit_id:'x',person_id:'p2',role:'owner',active:true},{unit_id:'x',person_id:'p1',role:'owner',active:true},{unit_id:'x',person_id:'p3',role:'tenant',active:true}];
  assert.deepEqual(unitCardResidents(s.data,'x').map(x=>x.names),[['Birinci Malik','İkinci Malik'],['Kiracı Kişi']]);
- const html=unitMapV3(s);assert.match(html,/Birinci Malik, İkinci Malik/);
- assert.equal((html.match(/Birinci Malik/g)||[]).length,1);
+ const html=unitMapV3(s);assert.match(html.replace(/<[^>]+>/g,''),/Birinci Malik, İkinci Malik/);
+ assert.equal((html.match(/data-ref-kind="person" data-id="p1"/g)||[]).length,1);
 });
 
 test('inactive, archived and expired links are not shown',()=>{
@@ -102,7 +102,7 @@ test('building plan puts B on left and A on right, each ordered from 1 to 10 in 
  assert(bStart>=0&&aStart>bStart);
  const b=html.slice(bStart,aStart),a=html.slice(aStart);
  for(const [segment,block] of [[b,'B'],[a,'A']]){
-  const labels=[...segment.matchAll(/aria-label="([AB]-\d+) · /g)].map(m=>m[1]);
+  const labels=[...segment.matchAll(/data-ref-kind="unit"[^>]*>([AB]-\d+)<\/button>/g)].map(m=>m[1]);
   assert.deepEqual(labels,Array.from({length:10},(_,i)=>block+'-'+(i+1)));
   assert(labels[0]===block+'-1'&&labels.at(-1)===block+'-10');
  }
