@@ -1,0 +1,28 @@
+/* UI/UX audit 2026-12-21 (U1, U2, U5, U6): phone-first overview.
+   Desktop layout is unchanged. */
+@media (max-width:700px){
+ /* U2: the decorative hero pushed the first real figure below the fold. */
+ .modern-overview .modern-hero{display:none}
+
+ /* U1: the overview repeats every apartment as a large card (more than 10 screens).
+    On phones each apartment becomes a small tile: code, status and open amount. */
+ :root[data-design] .overview-main-grid .building-block .unit-card-grid,
+ .overview-main-grid .building-block .unit-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .overview-main-grid .apartment-card{min-height:0;margin:0}
+ .overview-main-grid .apartment-open > :not(.apartment-heading):not(.ay-unit-tile-finance),
+ .overview-main-grid .ay-unit-tile-finance > :not(strong),
+ .overview-main-grid .apartment-card .apartment-open-cue,
+ .overview-main-grid .apartment-card > :not(.apartment-open){display:none}
+ .overview-main-grid .apartment-open{display:grid;gap:4px;padding:10px 12px;min-height:64px}
+ .overview-main-grid .apartment-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0;margin:0}
+ .overview-main-grid .ay-unit-tile-finance{display:block;margin:0;padding:0;border:0}
+ .overview-main-grid .ay-unit-tile-finance strong{font-size:15px}
+ .overview-main-grid .apartment-card[data-has-debt="true"]{border-color:color-mix(in srgb,#c2410c 40%,var(--line,#d8dfe3))}
+
+ /* U5: links and text buttons get a finger-sized hit area (44 px). */
+ .text-button,.apartment-open-cue,.entity-reference{min-height:44px;display:inline-flex;align-items:center}
+ .overview-main-grid .entity-reference{min-height:0}
+
+ /* U6: no running text below 12 px on phones. */
+ .fine,.card small,.card-head p,.badge{font-size:max(12px,1em)}
+}

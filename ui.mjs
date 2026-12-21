@@ -7,7 +7,7 @@ import {settingsPage} from './settings-ui.mjs?v=20261221-tenant-period2';
 import {effectiveOccupancy} from './relationships.mjs?v=perf1';
 import {peoplePage} from './people-ui.mjs?v=20261221-references';
 
-import {charges,duesV3,directoryV3,overviewV3,bankV3,reportV3,announcementsV3,providersV3,filteredUnitsV3,unitDetailV3,transactionDetailV3,transactionTableV3} from './v3-ui.mjs?v=20261221-references';
+import {charges,duesV3,directoryV3,overviewV3,bankV3,reportV3,announcementsV3,providersV3,filteredUnitsV3,unitDetailV3,transactionDetailV3,transactionTableV3} from './v3-ui.mjs?v=ux1';
 import {t as tr,locale,msg} from './i18n.mjs?v=5.10.0';
 import {escapeHtml as e,money,roleName} from './core.mjs?v=perf1';
 import {paid,remaining,unassigned,monthlySummary,withLedgerIndex} from './ledger.mjs?v=20261221-tenant-period2';

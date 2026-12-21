@@ -25,7 +25,7 @@ export function donutViz(entries,{id,centerLabel,centerAmount,subtitle='',compac
  let offset=0;
  const arcs=model.segments.map((s,i)=>{
   const dash=s.percent.toFixed(5),start=offset;offset+=s.percent;
-  return '<circle class="fch-donut-arc" cx="160" cy="160" r="'+radius+'" pathLength="100" fill="none" stroke="'+color(i)+'" stroke-width="'+stroke+'" stroke-dasharray="'+dash+' '+(100-s.percent).toFixed(5)+'" stroke-dashoffset="'+(-start).toFixed(5)+'" stroke-linecap="butt" style="--arc-order:'+i+';"'+guide(id,s.label,s.value,pct(s.percent))+'><title>'+e(s.label+' · '+currency(s.value)+' · '+pct(s.percent))+'</title></circle>';
+  return '<circle class="fch-donut-arc" cx="160" cy="160" r="'+radius+'" pathLength="100" fill="none" stroke="'+color(i)+'" stroke-width="'+stroke+'" stroke-dasharray="'+dash+' '+(100-s.percent).toFixed(5)+'" stroke-dashoffset="'+(-start).toFixed(5)+'" stroke-linecap="butt" data-arc-order="'+Math.min(i,11)+'"'+guide(id,s.label,s.value,pct(s.percent))+'><title>'+e(s.label+' · '+currency(s.value)+' · '+pct(s.percent))+'</title></circle>';
  }).join('');
  const center=compact?'fch-donut fch-donut-compact':'fch-donut';
  return '<div class="'+center+'" data-chart-scope="'+e(id)+'"><div class="fch-donut-stage">'+
@@ -36,7 +36,7 @@ export function donutViz(entries,{id,centerLabel,centerAmount,subtitle='',compac
    (subtitle?'<small>'+e(subtitle)+'</small>':'')+'</div></div>'+
    (model.segments.length?'<div class="fch-donut-legend" aria-label="'+t('Diagrammlegende','Grafik açıklaması')+'">'+model.segments.map((s,i)=>
     '<button type="button" class="fch-legend-item" data-chart-series="'+i+'"'+tooltipAttrs(s.label,s.value,pct(s.percent))+
-     '><i class="fch-legend-dot" style="background:'+color(i)+'"></i><span>'+e(s.label)+'</span><strong>'+e(pct(s.percent))+'</strong><small>'+e(currency(s.value))+'</small></button>'
+     '><i class="fch-legend-dot fch-c'+(i%colors)+'"></i><span>'+e(s.label)+'</span><strong>'+e(pct(s.percent))+'</strong><small>'+e(currency(s.value))+'</small></button>'
    ).join('')+'</div>':
     '<p class="fch-empty">'+t('Für diesen Zeitraum liegen keine Daten vor.','Bu döneme ait veri yok.')+'</p>')+
  '</div>';
@@ -49,7 +49,7 @@ const xLabel=period=>/^\d{4}-\d{2}$/.test(period)?period.slice(5)+'/'+period.sli
 
 export function cartesianViz(buckets,{type='bar'}={}){
  if(!buckets.length)return '<p class="fch-empty">'+t('Im gewählten Zeitraum sind keine Daten vorhanden.','Seçilen dönemde veri yok.')+'</p>';
- const width=Math.max(790,buckets.length*79+92),height=340,left=71,top=25,bottom=280,right=width-28,plotHeight=bottom-top,plotWidth=right-left;
+ const compact=buckets.length<=4,width=compact?420:Math.max(790,buckets.length*79+92),height=340,left=71,top=25,bottom=280,right=width-28,plotHeight=bottom-top,plotWidth=right-left;
  const max=Math.max(1,...buckets.map(r=>Math.max(num(r.income),num(r.expense))));
  const niceMax=Math.ceil(max/Math.pow(10,Math.floor(Math.log10(max))))*Math.pow(10,Math.floor(Math.log10(max)));
  const y=v=>bottom-(num(v)/niceMax)*plotHeight;
@@ -83,7 +83,7 @@ export function cartesianViz(buckets,{type='bar'}={}){
     }).join('');
   }).join('');
  }
- return '<div class="fch-plot-scroll" tabindex="0" aria-label="'+t('Diagramm horizontal verschiebbar','Grafik yatay kaydırılabilir')+'"><svg class="fch-plot" viewBox="0 0 '+width+' '+height+'" style="--fch-plot-min:'+width+'px" role="group" aria-label="'+t('Einnahmen und Ausgaben nach Zeitraum','Döneme göre gelir ve gider')+'">'+grad+
+ return '<div class="fch-plot-scroll" tabindex="0" aria-label="'+t('Diagramm horizontal verschiebbar','Grafik yatay kaydırılabilir')+'"><svg class="fch-plot'+(compact?' fch-plot-compact':'')+'" viewBox="0 0 '+width+' '+height+'" role="group" aria-label="'+t('Einnahmen und Ausgaben nach Zeitraum','Döneme göre gelir ve gider')+'">'+grad+
   grid+'<line class="fch-axis" x1="'+left+'" y1="'+bottom+'" x2="'+right+'" y2="'+bottom+'"/>'+marks+xlabels+
   '<text class="fch-axis-unit" x="'+left+'" y="17">'+e(t('Türkische Lira (₺)','Türk lirası (₺)'))+'</text></svg></div>';
 }

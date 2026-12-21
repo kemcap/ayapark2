@@ -1,4 +1,4 @@
-import {overviewAccountCard,unitMapV3} from './v3-ui.mjs?v=20261113-finance-colors';
+import {overviewAccountCard,unitMapV3} from './v3-ui.mjs?v=ux1';
 import {card} from './ui.mjs?v=20261113-finance-colors';
 import {money,escapeHtml as e} from './core.mjs?v=perf1';
 import {t as tr} from './i18n.mjs?v=5.10.0';
