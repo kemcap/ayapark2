@@ -28,3 +28,12 @@ test('compact income/expense chart fits a phone without horizontal scrolling',as
  assert.match(css,/\.fch-plot\.fch-plot-compact\{min-width:0\}/);
  for(let i=0;i<10;i++)assert.match(css,new RegExp('\\.fch-legend-dot\\.fch-c'+i+'\\{background:var\\(--fch-color-'+i+'\\)\\}'));
 });
+test('export buttons and secondary filters are grouped on every render (U7)',async()=>{
+ const app=await readFile(new URL('app.mjs',root),'utf8');
+ assert.match(app,/addExportControls\(\);compactControls\(\$\('content'\),\{page:state\.page,language:getLanguage\(\)\}\)/);
+ const mod=await readFile(new URL('compact-controls.mjs',root),'utf8');
+ for(const page of ['units','transactions','reports'])assert.match(mod,new RegExp("page==='"+page+"'"));
+ const css=await readFile(new URL('mobile-overview.css',root),'utf8');
+ assert.match(css,/#content:not\(\[data-filters-open\]\) \.ay-foldable\{display:none\}/);
+ assert.match(css,/@media \(min-width:701px\)\{\.ay-filter-toggle\{display:none\}/);
+});

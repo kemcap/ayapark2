@@ -26,3 +26,21 @@
  /* U6: no running text below 12 px on phones. */
  .fine,.card small,.card-head p,.badge{font-size:max(12px,1em)}
 }
+
+/* U7: export menu and folded filters (compact-controls.mjs). */
+.ay-export-menu{position:relative;display:inline-block}
+.ay-export-menu>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.ay-export-menu>summary::-webkit-details-marker{display:none}
+.ay-export-menu>summary::after{content:"▾";font-size:.85em}
+.ay-export-menu-list{position:absolute;inset-inline-start:0;top:calc(100% + 6px);z-index:40;display:grid;gap:6px;min-width:190px;padding:8px;background:var(--paper,var(--surface,#fff));border:1px solid var(--line,#d8dfe3);border-radius:12px;box-shadow:0 12px 30px rgba(20,30,50,.16)}
+.ay-export-menu-list .button{width:100%;margin:0;justify-content:center}
+.ay-filter-toggle::after{content:" ▾"}
+#content[data-filters-open] .ay-filter-toggle::after{content:" ▴"}
+@media (min-width:701px){.ay-filter-toggle{display:none}.heading-actions .ay-export-menu-list{inset-inline-start:auto;inset-inline-end:0}}
+@media (max-width:700px){
+ .ay-filter-toggle{width:100%;min-height:44px}
+ #content:not([data-filters-open]) .ay-foldable{display:none}
+}
+@media (max-width:700px){
+ .ay-export-menu>summary{min-height:44px}
+}
