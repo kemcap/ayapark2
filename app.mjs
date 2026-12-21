@@ -1,3 +1,4 @@
+import {referenceRecord,referenceActions} from './entity-reference.mjs?v=20261221-references';
 import {financeChargeLabel,financeTerm} from './finance-labels.mjs?v=20261201';
 import {dashboardFinancePatch} from './dashboard-finance-refresh.mjs?v=20261102';
 import {createBrowserAlerts} from './browser-alerts.mjs?v=4';
@@ -34,18 +35,18 @@ import {notifications,unreadNotifications,hasRead,nextPopup,notificationList,not
 import {bindDesign} from './design.mjs?v=5.10.0';
 import {enhanceTables} from './ui-accessibility.mjs?v=5.10.1';
 import {showFormError,clearFieldError,fieldError} from './ui-feedback.mjs?v=5.10.1';
-import {apartmentInfo} from './apartment-info.mjs?v=20261221-tenant-period2';
+import {apartmentInfo} from './apartment-info.mjs?v=20261221-references';
 import {initializePreferences,syncPreferences,endPreferenceSession,changePreference,resetPreferences,preferences,beginLoading} from './preferences.mjs?v=perf1';
 import {updateAssignmentForm} from './assignments.mjs?v=20261221-tenant-period2';
 import {suggestedOwnerEnd} from './owner-history.mjs?v=20261104';
-import {personManager} from './people-ui.mjs?v=20261221-tenant-period2';
+import {personManager} from './people-ui.mjs?v=20261221-references';
 import {renderHistoryPreview} from './history-preview.mjs?v=20261104';
 import {bindInvitations} from './invite-ui.mjs?v=perf1';
 import {mayPreview,nativePreviewRole,allowedPreviewRoles,residentPreviewOptions,previewProjection,previewBanner} from './access-preview.mjs?v=20261221-tenant-period2';
 import {bindInstall} from './install.mjs?v=20261221-tenant-period2';
 import {bindPasswordEyes} from './password-eye.mjs?v=5.10.1';
 import {sha256} from './hash.mjs?v=5.8.1';
-import {navigation,nextMobileNavGroup,unitResults,chargeDetail,providerDetail,info,residentClaimsDetail} from './v3-ui.mjs?v=20261221-tenant-period2';
+import {navigation,nextMobileNavGroup,unitResults,chargeDetail,providerDetail,info,residentClaimsDetail} from './v3-ui.mjs?v=20261221-references';
 import {rangeError,selectedRange,filteredTransactions,financialSeries,buildSummaryDays,announcementActive,acknowledgementKey} from './v3-domain.mjs?v=perf1';
 import {template} from './v3-import.mjs?v=perf1';
 import {t as tr,getLanguage,setLanguage,bindStaticText,msg,enumText,locale} from './i18n.mjs?v=5.10.0';
@@ -53,14 +54,15 @@ import {escapeHtml as e,money,roleName,parseCsv,randomId} from './core.mjs?v=per
 import {fullDemo,demoCommand,refreshDebts,monthlySummary} from './ledger.mjs?v=20261221-tenant-period2';
 import {AyaparkApi} from './api.mjs?v=20261124-import-preflight';
 import {localizedCallingCountries,countryCallingCode,findCountryFromInternational} from './phone-country-codes.mjs?v=20261120-worldwide';
-import {icon,labels,pages,can,visible,renderPage,unitTable,filteredUnits,transactionTable,unitDetail,transactionDetail,button,date} from './ui.mjs?v=20261221-tenant-period2';
-import {buildForm,payloadFor} from './forms.mjs?v=20261221-tenant-period2';
+import {icon,labels,pages,can,visible,renderPage,unitTable,filteredUnits,transactionTable,unitDetail,transactionDetail,button,date} from './ui.mjs?v=20261221-references';
+import {buildForm,payloadFor} from './forms.mjs?v=20261221-references';
 import {analyzeStage} from './reconcile.mjs?v=5.10.0';
 const IS_PREVIEW=document.querySelector('meta[name="ayapark-stage"]')?.content==='preview';
 const $=id=>document.getElementById(id),api=new AyaparkApi(undefined,{previewOnly:IS_PREVIEW,persist:!IS_PREVIEW});
 const applyStaticLanguage=bindStaticText(document.body);
 const hideLoginPassword=bindPasswordEyes();
 let detailView=null,personUnitReturn=null,loginMethod='password';
+let detailTrail=null,detailTrailSerial=0;
 function applyApartmentQuickFilters(){
  const root=$('unitResults');if(!root)return;
  let count=0;
@@ -183,7 +185,7 @@ function render(focus=false){
  if(focus)$('content').focus({preventScroll:true});else restoreFocus();
 }
 function recordAppEvent(event,page=null){if(state.mode!=='connected'||!state.data?.site?.id||isAccessPreview())return;void api.rpc('ay8_record_app_event',{p_site:state.data.site.id,p_event:event,p_page:page}).catch(()=>{});}
-function navigate(page){recordAppEvent('page_view',page);clearTimeout(peopleSearchTimer);mobileNavGroup=null;state.page=page;state.filter={q:'',block:'all',status:'all',type:'all',period:'all',preset:'all',from:'',to:''};state.bankPage=0;render(true);window.scrollTo({top:0,behavior:'instant'});if(page==='overview'&&state.mode==='connected'&&!isAccessPreview()&&!writeBusy&&Date.now()-lastFinancialLoad>3000)void refreshDashboardFinance().catch(()=>{});}
+function navigate(page){if(page!==state.page&&detailTrail)clearDetailTrail({close:true});recordAppEvent('page_view',page);clearTimeout(peopleSearchTimer);mobileNavGroup=null;state.page=page;state.filter={q:'',block:'all',status:'all',type:'all',period:'all',preset:'all',from:'',to:''};state.bankPage=0;render(true);window.scrollTo({top:0,behavior:'instant'});if(page==='overview'&&state.mode==='connected'&&!isAccessPreview()&&!writeBusy&&Date.now()-lastFinancialLoad>3000)void refreshDashboardFinance().catch(()=>{});}
 const closingUI=periodClosings({rpc:(name,args)=>api.rpc(name,args),allowed:()=>state.mode==='connected'&&!isAccessPreview()&&can(state,'admin'),site:()=>state.data.site.id,language:getLanguage,onSaved:reload});
 const releaseUI=reportReleases({rpc:(name,args)=>api.rpc(name,args),admin:()=>state.mode==='connected'&&!isAccessPreview()&&can(state,'admin'),community:()=>state.mode==='connected'&&!isAccessPreview()&&(can(state,'finance')||state.data.communityAccess===true),site:()=>state.data.site.id,language:getLanguage});
 const levyUI=levyReviews({rpc:(name,args)=>api.rpc(name,args),admin:()=>state.mode==='connected'&&!isAccessPreview()&&can(state,'admin'),connected:()=>state.mode==='connected'&&!isAccessPreview(),site:()=>state.data.site.id,language:getLanguage,data:()=>state.data,onSaved:reload});
@@ -191,7 +193,7 @@ const budgetUI=budgetPlanning({rpc:(name,args)=>api.rpc(name,args),allowed:()=>s
 const archiveUI=privateArchive({rpc:(name,args)=>api.rpc(name,args),storage:(path,args)=>api.storageDocument(path,args),allowed:()=>state.mode==='connected'&&!isAccessPreview(),admin:()=>state.mode==='connected'&&!isAccessPreview()&&can(state,'admin'),site:()=>state.data.site.id,siteName:()=>state.data.site.name||'AyaPark 2',language:getLanguage});
 const tasksUI=managementTasks({rpc:(name,args)=>api.rpc(name,args),allowed:()=>state.mode==='connected'&&!isAccessPreview()&&['super','staff'].includes(state.data.role),admin:()=>state.mode==='connected'&&!isAccessPreview()&&can(state,'admin'),site:()=>state.data.site.id,language:getLanguage,onSaved:reload,onDocument:id=>void archiveUI.open({documentId:id})});
 const holdUI=claimHoldReview({rpc:(name,args)=>api.rpc(name,args),allowed:()=>state.mode==='connected'&&!isAccessPreview()&&can(state,'admin'),site:()=>state.data.site.id,language:getLanguage,data:()=>state.data,onSaved:async()=>{await reload();if(detailView?.action==='charge_detail'&&$('detailDialog').open)showDetail(chargeWithReceipts(detailView.id));}});
-function closeDialogs(){holdUI.close();tasksUI.close();archiveUI.close();closingUI.close();releaseUI.close();levyUI.close();budgetUI.close();personUnitReturn=null;$('detailDialog').classList.remove('person-unit-drawer');for(const id of ['detailDialog','actionDialog','importDialog','urgentDialog','notificationsDialog','inviteDialog'])if($(id).open)$(id).close();$('detailContent').textContent='';$('actionFields').textContent='';}
+function closeDialogs(){clearDetailTrail();holdUI.close();tasksUI.close();archiveUI.close();closingUI.close();releaseUI.close();levyUI.close();budgetUI.close();personUnitReturn=null;$('detailDialog').classList.remove('person-unit-drawer');for(const id of ['detailDialog','actionDialog','importDialog','urgentDialog','notificationsDialog','inviteDialog'])if($(id).open)$(id).close();$('detailContent').textContent='';$('actionFields').textContent='';}
 async function reload(){const stop=beginLoading($('contextText'));try{const attempt=epoch,loaded=await api.load();if(attempt!==epoch||state.mode!=='connected')throw Error(tr("Oturum değişti."));if(nativePreviewRole(state.fullData)!==nativePreviewRole(loaded)){state.viewRole=nativePreviewRole(loaded)||'resident';state.previewSelection='';}state.fullData=null;state.data={...loaded,loadedAt:new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Istanbul'})};state.stale=false;state.financialRefreshError='';lastFinancialLoad=Date.now();render();}finally{stop();}}
 async function refreshDashboardFinance(){
  if(financialRefreshBusy||state.mode!=='connected'||isAccessPreview()||!state.data?.site?.id)return;
@@ -401,10 +403,105 @@ function chargeWithReceipts(id){const html=chargeDetail(state,id);const hold=sta
 function showDetail(html){
  if(!html)return;
  const dialog=$('detailDialog');$('detailContent').innerHTML=html;
+ if(managedDetailDepth()>0){
+  const back=({tr:'Geri dön',de:'Zurück',en:'Go back'})[getLanguage()]||'Geri dön';
+  $('detailContent').insertAdjacentHTML('afterbegin','<nav class="entity-back-bar"><button type="button" class="entity-back" data-action="entity_back">← '+e(back)+'</button></nav>');
+ }
  const title=$('detailTitle');if(title){title.tabIndex=-1;title.setAttribute('autofocus','');}
  if(!dialog.open)dialog.showModal();
  dialog.scrollTop=0;title?.focus({preventScroll:true});labelTables();applyAmountPrivacy();
 }
+// Same-document history entries let the system/browser Back gesture return from
+// linked records without navigating away from the current page or losing its filters.
+function managedDetailDepth(){
+ const mark=history.state?.ayDetail;
+ return detailTrail&&mark?.session===detailTrail.session&&detailTrail.page===state.page&&location.hash==='#'+state.page&&Number.isInteger(mark.depth)?mark.depth:-1;
+}
+function clearDetailTrail({close=false}={}){
+ detailTrail=null;
+ if(history.state?.ayDetail){const next={...history.state};delete next.ayDetail;history.replaceState(next,'',location.href);}
+ if(close&&$('detailDialog').open){$('detailDialog').close();detailView=null;personUnitReturn=null;$('detailDialog').classList.remove('person-unit-drawer');}
+}
+function detailMarkup(view){
+ if(!view)return null;
+ switch(view.action){
+  case 'person_manage':return personManager(state,view.id);
+  case 'unit':return unitDetail(state,view.id);
+  case 'charge_detail':return chargeWithReceipts(view.id);
+  case 'transaction':return can(state,'finance')?transactionDetail(state,view.id):null;
+  case 'provider_detail':return providerDetail(state,view.id);
+  case 'claims_detail':return state.data.role==='resident'&&state.data.communityAccess!==false?residentClaimsDetail(state):null;
+  default:return null;
+ }
+}
+function detailSnapshot(trigger){
+ const dialog=$('detailDialog'),root=dialog.open?dialog:$('content'),view=dialog.open&&detailView?{...detailView}:null;
+ const target=trigger||document.activeElement;
+ const references=[...root.querySelectorAll('[data-action]')];
+ const index=references.indexOf(target);
+ const focus=index>=0?{index,action:target.dataset.action,id:target.dataset.id,kind:target.dataset.refKind}:null;
+ return {view,focus,pageY:window.scrollY,scroll:dialog.scrollTop,
+  unitTab:dialog.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab,
+  financeTab:dialog.querySelector('[data-unit-finance-view][aria-selected="true"]')?.dataset.unitFinanceView,
+  expanded:dialog.open?[...dialog.querySelectorAll('details')].map(el=>el.open):null,
+  filters:dialog.open?[...dialog.querySelectorAll('[data-unit-claim-filter]')].map(el=>[el.dataset.unitClaimFilter,el.value]):null};
+}
+function restoreDetailSnapshot(snapshot){
+ if(!snapshot)return;
+ const dialog=$('detailDialog');
+ personUnitReturn=null;dialog.classList.remove('person-unit-drawer');
+ if(snapshot.view){
+  const html=detailMarkup(snapshot.view);
+  if(!html){detailView=null;if(dialog.open)dialog.close();return;}
+  detailView=snapshot.view;showDetail(html);
+  if(snapshot.unitTab)selectUnitTab(snapshot.unitTab);
+  if(snapshot.financeTab)selectUnitFinanceView(snapshot.financeTab);
+  if(snapshot.expanded)[...dialog.querySelectorAll('details')].forEach((el,i)=>{if(snapshot.expanded[i]!==undefined)el.open=snapshot.expanded[i];});
+  for(const [key,value] of snapshot.filters||[]){const el=[...dialog.querySelectorAll('[data-unit-claim-filter]')].find(x=>x.dataset.unitClaimFilter===key);if(el){el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}));}}
+  dialog.scrollTop=snapshot.scroll||0;
+ }else{
+  detailView=null;if(dialog.open)dialog.close();
+  window.scrollTo({top:snapshot.pageY||0,behavior:'instant'});
+ }
+ const root=snapshot.view?dialog:$('content'),f=snapshot.focus;
+ if(f){
+  const list=[...root.querySelectorAll('[data-action]')],matches=el=>el?.dataset.action===f.action&&el.dataset.id===f.id&&el.dataset.refKind===f.kind;
+  (matches(list[f.index])?list[f.index]:list.find(matches))?.focus({preventScroll:true});
+ }
+}
+function openDetailNavigation(action,id,trigger){
+ const view={action,id},html=detailMarkup(view);if(!html)return;
+ const depth=managedDetailDepth(),dialog=$('detailDialog');
+ if(dialog.open&&detailView?.action===action&&detailView.id===id)return;
+ if(depth<0){
+  detailTrail={session:Date.now().toString(36)+'-'+(++detailTrailSerial),page:state.page,depth:0,snapshots:new Map([[0,detailSnapshot(trigger)]])};
+  const mark={session:detailTrail.session,depth:0};
+  history.replaceState({...history.state,ayDetail:mark},'',location.href);
+ }else{detailTrail.snapshots.set(depth,detailSnapshot(trigger));detailTrail.depth=depth;}
+ const next=detailTrail.depth+1;
+ for(const n of detailTrail.snapshots.keys())if(n>=next)detailTrail.snapshots.delete(n);
+ detailTrail.depth=next;
+ detailTrail.snapshots.set(next,{view});
+ history.pushState({...history.state,ayDetail:{session:detailTrail.session,depth:next}},'',location.href);
+ personUnitReturn=null;dialog.classList.remove('person-unit-drawer');
+ detailView=view;showDetail(html);
+}
+function backFromDetail(){
+ if(managedDetailDepth()>0){history.back();return true;}
+ return false;
+}
+window.addEventListener('popstate',()=>{
+ if(!detailTrail)return;
+ const previous=detailTrail.depth,depth=managedDetailDepth();
+ if(depth<0){clearDetailTrail({close:true});return;}
+ if(depth===previous)return;
+ if($('actionDialog').open){if(writeBusy){history.go(previous-depth);return;}$('actionDialog').close();formAction=null;}
+ // Snapshot the view just left before restoring the previous history entry.
+ detailTrail.snapshots.set(previous,detailSnapshot());
+ detailTrail.depth=depth;
+ restoreDetailSnapshot(detailTrail.snapshots.get(depth));
+});
+
 // Preserve the originating person card while a linked apartment is edited.
 function linkedUnitDetail(id){
  const html=unitDetail(state,id);
@@ -438,6 +535,7 @@ function returnFromPersonUnit(){
  return true;
 }
 $('detailDialog').addEventListener('cancel',event=>{
+ if(backFromDetail()){event.preventDefault();return;}
  if(personUnitReturn&&detailView?.action==='unit'){
   event.preventDefault();
   returnFromPersonUnit();
@@ -527,6 +625,7 @@ document.addEventListener('click',async event=>{
  if(event.target.closest('a.skip[href="#content"]')){event.preventDefault();$('content').focus({preventScroll:true});$('content').scrollIntoView({block:'start'});return;}
  if(mobileNavGroup!==null&&!event.target.closest('#nav')){mobileNavGroup=null;renderNavigation();}
  // The normal close button also returns to the person card when an apartment was opened from there.
+ if(event.target.closest('#detailDialog > .dialog-actions button')&&backFromDetail()){event.preventDefault();return;}
  if(event.target.closest('#detailDialog > .dialog-actions button')&&personUnitReturn&&detailView?.action==='unit'){
   event.preventDefault();
   returnFromPersonUnit();
@@ -634,8 +733,16 @@ document.addEventListener('click',async event=>{
   return;
  }
  const b=event.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;
+ // Inline links inside expandable summaries are independent of the summary toggle.
+ if(action==='entity_reference'||action==='entity_back'){event.preventDefault();event.stopPropagation();}
  try{
-  if(action==='claims_detail'){if(state.data.role!=='resident'||state.data.communityAccess===false)return;detailView={action};return showDetail(residentClaimsDetail(state));}
+  if(action==='entity_back'){backFromDetail();return;}
+  if(action==='entity_reference'){
+   const kind=b.dataset.refKind,id=b.dataset.id;
+   if(referenceRecord(state,kind,id)&&referenceActions[kind])openDetailNavigation(referenceActions[kind],id,b);
+   return;
+  }
+  if(action==='claims_detail'){return openDetailNavigation(action,undefined,b);}
   if(action==='reload_activity'){await loadActivityFeed();return;}
   if(action==='audit_page'){if(can(state,'admin'))await loadAuditPage(Number(b.dataset.page));return;}
   if(action==='refresh_dashboard'){if(state.mode!=='connected'||isAccessPreview())return;try{await refreshDashboardFinance();toast(tr('Kayıtlar güncellendi.'));}catch(error){toast(tr('Veriler yenilenemedi. Ekranda önceki okuma var.'));}return;}
@@ -692,24 +799,12 @@ document.addEventListener('click',async event=>{
   }
   if(action==='person_unit_back'){returnFromPersonUnit();return;}
   if(action==='person_unit'){
-   if(!can(state,'people'))return;
-   const id=b.dataset.id,personId=b.dataset.person;
-   if(!state.data.links.some(l=>l.person_id===personId&&l.unit_id===id))return;
-   const html=unitDetail(state,id);
-   if(!html)return;
-   const fromDialog=$('detailDialog').open&&detailView?.action==='person_manage'&&detailView.id===personId;
-   personUnitReturn={personId,unitId:id,fromDialog,dialogScroll:fromDialog?$('detailDialog').scrollTop:0,pageY:window.scrollY};
-   detailView={action:'unit',id};
-   $('detailDialog').classList.add('person-unit-drawer');
-   return showDetail(linkedUnitDetail(id));
+   if(!can(state,'people')||!state.data.links.some(l=>l.person_id===b.dataset.person&&l.unit_id===b.dataset.id))return;
+   return openDetailNavigation('unit',b.dataset.id,b);
   }
   if(action==='person_login_logs'){if(state.mode!=='connected'||!can(state,'admin'))return;const p=state.data.persons.find(x=>x.id===b.dataset.id);if(!p)return;showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p role="status">'+msg('log.loading')+'</p>');try{const result=await api.rpc('ay8_person_login_logs',{p_person:p.id,p_limit:500});const fmt=t=>t?new Intl.DateTimeFormat(locale(),{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(t)):'—';const rows=Array.isArray(result?.events)?result.events:[];const logins=rows.filter(x=>x.kind==='Anmeldung');const recent=logins.filter(x=>x.occurred_at&&Date.now()-new Date(x.occurred_at).getTime()<30*86400000);showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p>'+msg('log.last')+e(fmt(result?.last_login))+'</p><p>'+msg('log.starts')+logins.length+' · '+msg('log.recent')+recent.length+'</p><p class="fine">'+msg('log.timeNote')+'</p><div class="person-login-events">'+(renderHistoryPreview(rows,x=>'<article class="person-login-event"><small>'+e(fmt(x.occurred_at))+' · '+e(x.kind==='Anmeldung'?msg('log.signin'):x.kind==='Abmeldung'?msg('log.signout'):x.kind||msg('log.event'))+'</small><p>'+e(x.details||'—')+'</p></article>')||'<p>'+msg('log.eventsEmpty')+'</p>')+'</div>');}catch(error){showDetail('<h2 id="detailTitle">'+e(p.full_name)+'</h2><p role="alert">'+e(msg('log.failed'))+'</p>');}return;}
-  if(action==='person_manage'){personUnitReturn=null;$('detailDialog').classList.remove('person-unit-drawer');detailView={action,id:b.dataset.id};return showDetail(personManager(state,b.dataset.id));}
-  if(action==='unit'){personUnitReturn=null;$('detailDialog').classList.remove('person-unit-drawer');detailView={action,id:b.dataset.id};return showDetail(unitDetail(state,b.dataset.id));}
-  if(action==='transaction'){if(can(state,'finance')){detailView={action,id:b.dataset.id};showDetail(transactionDetail(state,b.dataset.id));}return;}
+  if(['person_manage','unit','transaction','charge_detail','provider_detail'].includes(action))return openDetailNavigation(action,b.dataset.id,b);
   if(action==='claim_hold_review')return await holdUI.open(b.dataset.id);
-  if(action==='charge_detail'){detailView={action,id:b.dataset.id};return showDetail(chargeWithReceipts(b.dataset.id));}
-  if(action==='provider_detail'){detailView={action,id:b.dataset.id};return showDetail(providerDetail(state,b.dataset.id));}
   if(action==='bank_previous'||action==='bank_next'){state.bankPage=Math.max(0,(state.bankPage||0)+(action==='bank_next'?1:-1));return render();}
   if(action==='staged')return staged();
   if(action==='review_import'){$('importDialog').close();navigate('transactions');state.filter.type='unmatched';render();return;}
@@ -848,7 +943,7 @@ document.addEventListener('focusin',ev=>{inspectFinanceChart(ev.target);});
 document.addEventListener('pointerout',ev=>{if(!ev.relatedTarget?.closest?.('[data-chart-label]'))resetFinanceChart(ev.target);});
 document.addEventListener('focusout',ev=>{if(!ev.relatedTarget?.closest?.('[data-chart-label]'))resetFinanceChart(ev.target);});
 function restoreParentForm(back){showForm(back.action,back.args);for(const node of $('actionFields').querySelectorAll('[name]')){const values=back.values.filter(([k])=>k===node.name).map(([,v])=>v);if(node.type==='checkbox'||node.type==='radio')node.checked=values.includes(node.value);else if(values.length)node.value=values[0];}updateFinanceForm($('actionFields'),state.data,'restored');}
-function cancelActionForm(){if(writeBusy)return;const back=formAction?.back;$('actionDialog').close();if(back){restoreParentForm(back);return;}const origin=formAction?.origin;if(origin?.action==='unit')showDetail(linkedUnitDetail(origin.id));else if(origin?.action==='person_manage')showDetail(personManager(state,origin.id));}
+function cancelActionForm(){if(writeBusy)return;const back=formAction?.back;$('actionDialog').close();if(back){restoreParentForm(back);return;}const origin=formAction?.origin;if(origin?.action==='unit')showDetail(linkedUnitDetail(origin.id));else if(origin?.action==='person_manage')showDetail(personManager(state,origin.id));else if(origin)showDetail(detailMarkup(origin));}
 $('cancelAction').addEventListener('click',cancelActionForm);
 $('actionDialog').addEventListener('cancel',event=>{event.preventDefault();cancelActionForm();});
 async function updateFinancePreview(){

@@ -1,0 +1,14 @@
+.entity-reference {
+ appearance:none;display:inline;padding:0.12em 0.04em;border:0;border-radius:3px;background:transparent;
+ font:inherit;line-height:inherit;letter-spacing:inherit;color:var(--primary, #1765b0);
+ text-align:inherit;text-decoration:underline;text-underline-offset:.18em;text-decoration-thickness:1px;
+ cursor:pointer;white-space:normal;overflow-wrap:anywhere;min-height:0;min-width:0;max-width:100%;
+ box-shadow:none;vertical-align:baseline;
+}
+.entity-reference:hover {text-decoration-thickness:2px}
+.entity-reference:focus-visible,.entity-back:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+.entity-back-bar {display:flex;align-items:center;margin:0 0 .8rem;padding:0 0 .55rem;border-bottom:1px solid var(--line, #cbd5e1)}
+.entity-back {appearance:none;display:inline-flex;align-items:center;min-height:44px;padding:.3rem .65rem;background:transparent;border:1px solid currentColor;border-radius:.5rem;color:var(--primary, #1765b0);font:inherit;font-weight:650;cursor:pointer}
+.apartment-open[data-action="unit"] {cursor:pointer}
+@media (pointer:coarse) {.entity-reference {padding-block:.22em}}
+@media print {.entity-reference {color:inherit;text-decoration:none}.entity-back-bar{display:none}}

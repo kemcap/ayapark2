@@ -1,7 +1,7 @@
 import {financeChargeLabel,financeTerm} from './finance-labels.mjs?v=20261201';
 import {t as tr} from './i18n.mjs?v=5.10.0';
 import {money} from './core.mjs?v=perf1';
-import {can} from './ui.mjs?v=20261221-tenant-period2';
+import {can} from './ui.mjs?v=20261221-references';
 import {remaining,unassigned} from './ledger.mjs?v=20261221-tenant-period2';
 import {scopedCharges,personLinks,personName,suggestUnits,creditAvailable,isReversed} from './v3-domain.mjs?v=perf1';
 import {analyzeStage} from './reconcile.mjs?v=5.10.0';
