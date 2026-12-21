@@ -34,7 +34,7 @@ test('authorized managers see distinct monthly-dues and other-charge actions',()
  assert.match(html,/data-charge-status="partial"/);
  setLanguage('en');
  const translated=duesV3(state('super'));
- assert.match(translated,/Outstanding balance/);
+ assert.match(translated,/Confirmed outstanding charges/);
  assert.match(translated,/Search apartment, person or charge/);
  setLanguage('tr');
 });

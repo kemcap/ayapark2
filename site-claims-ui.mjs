@@ -12,7 +12,8 @@ const labels={
  site:['Sitenin Toplam Alacakları','Offene Forderungen der gesamten Wohnanlage'],
  balance:['Site Hesap Bakiyesi','Kontostand der Wohnanlage','Site account balance'],
  ownNote:['Erişim yetkiniz olan dairelerin borçları; bu tutarın tamamı size ait olmayabilir.','Forderungen zu Ihren Wohnungen – unabhängig davon, wer diese schuldet.'],
- siteNote:['Sitedeki 20 dairenin tüm açık borçları dahildir. Bu tutar kişisel borcunuz değildir.','Enthält alle 20 Wohnungen – keine persönliche Schuldsumme.'],
+ siteNote:['Sitedeki 20 dairenin henüz ödenmemiş borçlarının toplamı. Kişisel borcunuz değildir.','Noch nicht bezahlte Beträge aller 20 Wohnungen zusammen. Das ist nicht Ihre persönliche Schuld.','Unpaid amounts of all 20 apartments together. This is not your personal debt.'],
+ plainBalance:['Hesap bakiyesi, sitenin bankadaki parasıdır. İki tutar farklı şeyleri gösterir.','Der Kontostand ist das Geld der Wohnanlage auf der Bank. Die beiden Beträge zeigen Verschiedenes.','The account balance is the property’s money in the bank. The two amounts show different things.'],
  notAdd:['Bu iki tutar toplanmaz.','Beide Beträge dürfen nicht addiert werden.'],
  unavailable:['Şu anda hesaplanamıyor','Derzeit nicht verfügbar'],
  detail:['Daire bazında döküm','Aufschlüsselung nach Wohnung'],
@@ -80,9 +81,5 @@ export function residentClaimsPanel(s,{dashboard=false}={}){
  const stats=s.data.siteClaims;
  const units=Array.isArray(stats?.own_units)?stats.own_units:[];
  const breakdown=units.length>1?`<article class="card claim-breakdown"><h2>${text('detail')}</h2><div class="claims-unit-list">${units.map(unit=>`<div class="contact-row"><strong>${escape(unit.code||'—')}</strong><span>${valid(unit.open_cents)?money(unit.open_cents):text('unavailable')}</span></div>`).join('')}</div></article>`:'';
- const pending=stats?.unmatched_entry_count>0
-  ?`<p class="fine">${text('pending')}: <strong>${stats.unmatched_entry_count}</strong> · ${money(stats.unmatched_entry_cents)}. ${text('pendingNote')}</p>`:'';
- const staged=stats?.pending_source_count>0
-  ?`<p class="fine">${text('staged')}: <strong>${stats.pending_source_count}</strong>. ${text('stagedNote')}</p>`:'';
- return `<section class="resident-claims-panel ${dashboard?'resident-dashboard-claims':''}" aria-label="${text('site')}"><div class="resident-claims-grid">${residentClaimsCards(s)}</div>${breakdown}<div class="claims-notes"><p class="fine">${text('siteNote').replace('20',String(stats?.site_unit_count??20))} ${text('source')} ${text('notAdd')}</p>${pending}${staged}</div></section>`;
+ return `<section class="resident-claims-panel ${dashboard?'resident-dashboard-claims':''}" aria-label="${text('site')}"><div class="resident-claims-grid">${residentClaimsCards(s)}</div>${breakdown}<div class="claims-notes"><p class="fine">${text('siteNote').replace('20',String(stats?.site_unit_count??20))} ${text('plainBalance')}</p></div></section>`;
 }
