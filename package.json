@@ -35,7 +35,8 @@
     "test:ddl:sql": "node tests/sql/client-ddl-hardening.mjs",
     "bench:performance": "node tests/benchmark-performance.mjs",
     "bench:load": "node tests/benchmark-api-load.mjs",
-    "test:performance:browser": "node tests/performance-browser.mjs"
+    "test:performance:browser": "node tests/performance-browser.mjs",
+    "test:legacy-lock:sql": "node tests/sql/legacy-finance-lock.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.11",

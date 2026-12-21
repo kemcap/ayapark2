@@ -198,3 +198,4 @@ end;$$;
 revoke all on function public.ay6_save_budget_plan(uuid,uuid,uuid,int,date,text,text,bigint,text,text),public.ay6_bind_budget_payment(uuid,uuid,uuid,uuid,bigint,boolean),public.ay6_unbind_budget_payment(uuid,uuid,uuid,text),public.ay6_review_legacy_budget(uuid,uuid,text,text,text,boolean),public.ay6_release_reserve(uuid,uuid,bigint,text,text,boolean,boolean),public.ay6_budget_workspace(uuid) from public,anon;
 grant execute on function public.ay6_save_budget_plan(uuid,uuid,uuid,int,date,text,text,bigint,text,text),public.ay6_bind_budget_payment(uuid,uuid,uuid,uuid,bigint,boolean),public.ay6_unbind_budget_payment(uuid,uuid,uuid,text),public.ay6_review_legacy_budget(uuid,uuid,text,text,text,boolean),public.ay6_release_reserve(uuid,uuid,bigint,text,text,boolean,boolean),public.ay6_budget_workspace(uuid) to authenticated;
 commit;
+

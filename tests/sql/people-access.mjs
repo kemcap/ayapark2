@@ -6,9 +6,9 @@ const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0
 const check=(label,value)=>{assert(value,label);passed++;};
 const as=async n=>db.exec(`reset role;set role authenticated;select set_config('request.jwt.claims','{"sub":"${id(n)}","role":"authenticated"}',false);`);
 try{
- for(const path of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025194333_v5_notifications_finance.sql','../../supabase/migrations/20261026061016_visible_expired_announcements.sql','../../supabase/migrations/20261026_email_free_whatsapp_activation.sql','../../supabase/auth-phase3.sql','../../supabase/auth-phase4.sql','../../supabase/auth-phase5.sql','../../supabase/auth-phase6.sql','../../supabase/auth-phase8.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
+ for(const path of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025210343_v5_notifications_finance.sql','../../supabase/migrations/20261026080451_visible_expired_announcements.sql','../../supabase/migrations/20261026142050_ay3_email_free_invitation_tokens_20261026.sql','../../supabase/auth-phase3.sql','../../supabase/auth-phase4.sql','../../supabase/auth-phase5.sql','../../supabase/auth-phase6.sql','../../supabase/auth-phase8.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
  await db.exec(`alter table auth.users add column encrypted_password text,add column last_sign_in_at timestamptz,add column email_confirmed_at timestamptz,add column phone_confirmed_at timestamptz,add column deleted_at timestamptz,add column banned_until timestamptz;`);
- for(const path of ['../../supabase/migrations/20261027174427_people_invitation_eligibility.sql','../../supabase/migrations/20261027174611_people_registration_status.sql','../../supabase/migrations/20261027174807_personal_history_access.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
+ for(const path of ['../../supabase/migrations/20261027193610_people_invitation_eligibility.sql','../../supabase/migrations/20261027193622_people_registration_status.sql','../../supabase/migrations/20261027193628_personal_history_access.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
  await db.exec(`insert into auth.users(id,email,encrypted_password,email_confirmed_at) select ('7f000000-0000-0000-0000-'||lpad(n::text,12,'0'))::uuid,'fixture'||n||'@example.invalid','synthetic',now() from generate_series(1,6)n;
  insert into public.site_sites(id,slug,name) values('${id(10)}','people-qa','Synthetic');
  insert into public.site_blocks(id,site_id,code) values('${id(11)}','${id(10)}','A');
@@ -62,7 +62,7 @@ try{
  check('provisioned account without password not registered',(await scalar('select ay2_private.person_access($1)',[id(10)]))[id(23)].registered===false);
  await db.exec(`reset role;update public.site_resident_units set active=false where user_id='${id(2)}';`);await as(2);
  check('explicit access revocation still works',await scalar('select count(*)::int from public.ay2_charges')===0);
- await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261027175638_person_identity_guard.sql',import.meta.url),'utf8'));
+ await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261027193634_person_identity_guard.sql',import.meta.url),'utf8'));
  let duplicate=false;try{await db.exec(`insert into public.ay3_persons(site_id,full_name) values('${id(10)}','Fixture 2');`);}catch{duplicate=true;}check('duplicate insertion blocked without rewriting old person',duplicate);
  let wrong=false;try{await db.exec(`update public.ay3_persons set auth_user_id='${id(3)}' where id='${id(26)}';`);}catch{wrong=true;}check('another person cannot reuse a linked account',wrong);
  check('original historical debtor unchanged',await scalar('select person_id from public.ay2_charges where id=$1',[id(42)])===id(22));

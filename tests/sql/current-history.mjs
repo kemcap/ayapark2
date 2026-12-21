@@ -104,7 +104,7 @@ try{
  check('owner change is audited',await scalar("select count(*)::int from public.ay2_audit where action in ('assignment_add','assignment_remove') and details->>'request_id'=any($1)",[[id(102),id(103),id(104),id(105)]])===4);
  await db.exec(`reset role;update public.site_resident_units set active=false where user_id='${id(2)}';`);await as(2);
  check('explicit access revocation still works',await scalar('select count(*)::int from public.ay2_charges')===0);
- await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261027175638_person_identity_guard.sql',import.meta.url),'utf8'));
+ await db.exec('reset role');await db.exec(await readFile(new URL('../../supabase/migrations/20261027193634_person_identity_guard.sql',import.meta.url),'utf8'));
  let duplicate=false;try{await db.exec(`insert into public.ay3_persons(site_id,full_name) values('${id(10)}','Fixture 2');`);}catch{duplicate=true;}check('duplicate insertion blocked without rewriting old person',duplicate);
  let wrong=false;try{await db.exec(`update public.ay3_persons set auth_user_id='${id(3)}' where id='${id(26)}';`);}catch{wrong=true;}check('another person cannot reuse a linked account',wrong);
  check('original historical debtor unchanged',await scalar('select person_id from public.ay2_charges where id=$1',[id(42)])===id(22));

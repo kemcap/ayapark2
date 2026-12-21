@@ -23,7 +23,7 @@ async function grants(n,caps){
  await as(n);
 }
 try{
- for(const path of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025194333_v5_notifications_finance.sql'])
+ for(const path of ['schema.sql','../../supabase/migrations/20261025073340_v4_finance_release_safety.sql','../../supabase/migrations/20261025210343_v5_notifications_finance.sql'])
   await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
  await db.exec(`insert into auth.users(id,email) values('${user(4)}','qa-auditor@example.invalid');
  insert into public.site_staff_memberships(site_id,user_id,role) values

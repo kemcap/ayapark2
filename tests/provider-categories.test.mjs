@@ -53,7 +53,7 @@ test('category management allows adding, renaming and guarded deletion',()=>{
 });
 
 test('database migration includes protected RPCs, backfill, and note update audit',async()=>{
- const sql=await readFile(new URL('../supabase/migrations/20261031172000_multi_provider_categories.sql',import.meta.url),'utf8');
+ const sql=await readFile(new URL('../supabase/migrations/20261031140812_multi_provider_categories_and_editable_notes.sql',import.meta.url),'utf8');
  assert.match(sql,/update public\.ay3_providers set categories=array\[category\]/);
  assert.match(sql,/create or replace function public\.ay3_save_provider/);
  assert.match(sql,/create or replace function public\.ay3_manage_provider_category/);

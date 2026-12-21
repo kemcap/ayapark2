@@ -162,3 +162,4 @@ END;$$;
 REVOKE ALL ON FUNCTION public.ay3_levy_review_workspace(uuid) FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.ay3_levy_review_workspace(uuid) TO authenticated;
 commit;
+

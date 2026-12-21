@@ -1,4 +1,3 @@
--- Applied to production on 2026-10-29 (migration 20261029171432).
 CREATE OR REPLACE FUNCTION ay2_private.finance_people(s uuid)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
 AS $$

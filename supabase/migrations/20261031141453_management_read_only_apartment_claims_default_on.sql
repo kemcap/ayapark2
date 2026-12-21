@@ -60,3 +60,4 @@ BEGIN
 END;$$;
 REVOKE ALL ON FUNCTION ay2_private.management_read(uuid),ay2_private.management_overview(uuid),public.ay7_set_management_rights(uuid,uuid,text[],boolean) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION ay2_private.management_read(uuid),ay2_private.management_overview(uuid),public.ay7_set_management_rights(uuid,uuid,text[],boolean) TO authenticated;
+

@@ -1,4 +1,3 @@
--- Applied to production 2026-10-29 (migration 20261029170756).
 -- Apartment-level debt visibility: current owners and tenants can inspect all charges
 -- and payment allocations for their own unit, regardless of which party owes them.
 -- No financial data or person relationships are changed.

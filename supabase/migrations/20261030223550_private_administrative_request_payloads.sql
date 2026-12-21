@@ -25,3 +25,4 @@ begin
 end;$$;
 revoke all on function ay2_private.budget_request(uuid,text,uuid,jsonb) from public,anon,authenticated;
 commit;
+

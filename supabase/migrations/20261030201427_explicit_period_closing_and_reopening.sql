@@ -174,3 +174,4 @@ create trigger closing_credits_guard before insert or update or delete on public
 create trigger closing_staged_guard before insert or update or delete on public.ay2_staged_charges for each row execute function ay2_private.guard_closed_finances();
 create trigger closing_settings_guard before insert or update or delete on public.ay2_settings for each row execute function ay2_private.guard_closed_finances();
 commit;
+

@@ -130,10 +130,10 @@ Die folgende Liste umfasst auch reine Aktualisierungen der Import-/Cacheversione
 - `person-picker.mjs`
 - `person-status.mjs`
 - `qa/people-management-browser.mjs`
-- `supabase/migrations/20261027174427_people_invitation_eligibility.sql`
-- `supabase/migrations/20261027174611_people_registration_status.sql`
-- `supabase/migrations/20261027174807_personal_history_access.sql`
-- `supabase/migrations/20261027175638_person_identity_guard.sql`
+- `supabase/migrations/20261027193610_people_invitation_eligibility.sql`
+- `supabase/migrations/20261027193622_people_registration_status.sql`
+- `supabase/migrations/20261027193628_personal_history_access.sql`
+- `supabase/migrations/20261027193634_person_identity_guard.sql`
 - `tests/evidence/people-management-browser.json`
 - `tests/evidence/people-management-staging.json`
 - `tests/people-management.test.mjs`

@@ -3,7 +3,7 @@
 Freigabe durch ausdrückliche Anweisung im Gespräch: direkt auf der bestehenden Anwendung veröffentlichen, keine zusätzliche Supabase-Testumgebung.
 
 - PR #23 zusammengeführt, Release-Commit `bf22be3165552be85d97a183a28114be54b7a3ed`.
-- Supabase-Migration `v5_notifications_finance` erfolgreich angewandt, Serverversionseintrag `20261025210343`; identischer SQL-Quelltext wie `supabase/migrations/20261025194333_v5_notifications_finance.sql`.
+- Supabase-Migration `v5_notifications_finance` erfolgreich angewandt, Serverversionseintrag `20261025210343`; identischer SQL-Quelltext wie `supabase/migrations/20261025210343_v5_notifications_finance.sql`.
 - GitHub Pages im Browser geprüft: V5.0, Produktionsmodus und Modern als Standard. Anmeldeansicht erreichbar; integrierter Beispielbereich geladen.
 - Vorher-/Nachher-Fingerprints aller 33 bisherigen öffentlichen Geschäftstabellen identisch. Keine historischen Daten geändert und keine Testmitteilung an Bewohner versendet.
 - Neue öffentliche V5-RPCs für `anon` gesperrt, für `authenticated` erreichbar. Workspace im reinen Lesezugriff unter vorhandenen Superadmin-/Verwaltungskontexten erfolgreich.

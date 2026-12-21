@@ -3,7 +3,7 @@ const db=new PGlite();let passed=0;const id=n=>'8f000000-0000-0000-0000-'+String
 const value=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];const check=(name,v)=>{assert(v,name);passed++;};const denied=async(sql,args=[])=>{let no=false;try{await db.query(sql,args);}catch{no=true;}check('rejected',no);};
 const issue='select public.ay_auth_issue_invite($1,$2,$3,$4)',redeem='select public.ay3_redeem_phone_invite($1,$2)',revoke='select public.ay_auth_revoke_invites($1,$2)';
 try{
- for(const path of ['./schema.sql','../../supabase/migrations/20261026_email_free_whatsapp_activation.sql','../../supabase/auth-phase3.sql','../../supabase/auth-phase4.sql','../../supabase/auth-phase5.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
+ for(const path of ['./schema.sql','../../supabase/migrations/20261026142050_ay3_email_free_invitation_tokens_20261026.sql','../../supabase/auth-phase3.sql','../../supabase/auth-phase4.sql','../../supabase/auth-phase5.sql'])await db.exec(await readFile(new URL(path,import.meta.url),'utf8'));
  await db.exec(`insert into auth.users(id,email) values('${id(1)}','admin4@example.invalid'),('${id(2)}','resident4@example.invalid'),('${id(3)}','alien4@example.invalid');
  insert into public.site_sites(id,slug,name) values('${id(10)}','qa-phase4','Synthetic');
  insert into public.site_blocks(id,site_id,code) values('${id(11)}','${id(10)}','A');

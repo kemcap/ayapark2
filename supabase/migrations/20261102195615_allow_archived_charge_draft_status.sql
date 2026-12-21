@@ -1,0 +1,1 @@
+ALTER TABLE public.ay3_charge_drafts DROP CONSTRAINT ay3_charge_drafts_status_check; ALTER TABLE public.ay3_charge_drafts ADD CONSTRAINT ay3_charge_drafts_status_check CHECK (status = ANY (ARRAY['pending'::text,'approved'::text,'rejected'::text,'archived'::text]));

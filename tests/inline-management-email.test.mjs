@@ -39,7 +39,7 @@ test('inline email RPC preserves original person and keeps email + membership in
   const base=await readFile(new URL('../supabase/migrations/20261031153500_promote_existing_resident_account.sql',import.meta.url),'utf8');
   await db.exec(base);
   await db.exec('create or replace function public.ay3_access_target(p_actor uuid,p_person uuid,p_role text) returns jsonb language sql as $fn$ select ay2_private.access_target(p_actor,p_person,p_role); $fn$;');
-  await db.exec(await readFile(new URL('../supabase/migrations/20261031154500_inline_management_access_email.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261031130848_inline_management_access_email.sql',import.meta.url),'utf8'));
   const args=[manager,person.id,'deputy','resident@example.invalid'];
   let response=(await db.query('select public.ay3_access_target_inline_email($1::uuid,$2::uuid,$3::text,$4::text) as response',args)).rows[0].response;
   assert.equal(response.user_id,null);
