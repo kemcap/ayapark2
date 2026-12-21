@@ -77,6 +77,21 @@ function summaryPdf(pages){
    if(closing!==null||!datePattern.test(dates[0])||dates.length>2||dates.length===2&&!datePattern.test(dates[1])||!moneyPattern.test(amount)||!moneyPattern.test(balance))fail('pdf-row',n);
    const date=sourceDate(dates[0]);if(dates[1])sourceDate(dates[1]);
    if(lastDate&&date<lastDate)fail('pdf-row',n);lastDate=date;
+   // A Yapı Kredi fee can have its amount on the preceding page and its
+   // remaining purpose at the top of this page. Only join a recognizable
+   // continuation, and leave the following bank movement with its own row.
+   if(p>0&&rows===0&&records.length&&pending.length){
+    const prev=records.at(-1),first=foldPdf(pending[0]);
+    const fee=foldPdf(prev.description);
+    if((fee.endsWith('eftucreti')||fee.endsWith('fontransferi'))&&(first.startsWith('fast')||first.startsWith('eftucreti'))){
+     const isStart=part=>/^(?:BSMV|G[İI]DEN\s+(?:FAST|HAVALE|EFT)|GELEN\s+(?:FAST|HAVALE|EFT)|ELEKTRON[İI]K|EPOS|HAVALE\s+ÜCRETİ)(?:\s|$)/iu.test(part);
+     let start=pending.findIndex((part,i)=>i>0&&isStart(part));
+     if(start<0&&isStart(desc))start=pending.length;
+     if(start<0)fail('pdf-row',n);
+     prev.description=[prev.description,...pending.splice(0,start)].join(' ').replace(/\s+/g,' ').trim();
+     if(prev.description.length>500)fail('pdf-row',n);
+    }
+   }
    let description=[...pending,desc].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();pending.length=0;
    const cents=decimalCents(amount.replace(/\s*TL$/,'')),balance_cents=decimalCents(balance.replace(/\s*TL$/,''));
    const marker=foldPdf(description);

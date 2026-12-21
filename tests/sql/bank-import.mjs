@@ -37,5 +37,21 @@ try{
  check('invalid later row rolls back whole import',await q('select count(*)::int from public.ay2_entries')===beforeInvalid);
  check('failed batch is not retained',await q("select count(*)::int from public.ay2_batches where digest='invalid-late'")===0);
  check('existing original bank rows never rewritten',JSON.stringify((await q('select jsonb_agg(e order by id) from public.ay2_entries e where bank_reference=any($1)',[['QA-IN-1','QA-FEE-1','QA-IN-2']])) )===JSON.stringify(snapshot));
- console.log(JSON.stringify({passed,failed:0,scope:'synthetic CSV-to-current-SQL import, fees, overlaps, retries and transaction rollback'}));
+ await db.exec('reset role');
+ await db.exec(await readFile(new URL('../../supabase/migrations/20261221161450_bank_import_running_balance_identity.sql',import.meta.url),'utf8'));
+ await db.exec(`set role authenticated;select set_config('request.jwt.claims','{"sub":"${admin}","role":"authenticated"}',false);`);
+ const current={...entries[0],date:'2026-10-06',reference:'',desc:'BSMV fee  original purpose',balance_cents:200000};
+ check('balance identity baseline inserted',(await upload('balance-baseline',[current])).inserted===1);
+ const reformatted=await upload('balance-reformatted',[{...current,desc:'BSMV fee'}]);
+ check('page split or whitespace variant cannot double-book a reference-free movement',reformatted.inserted===0&&reformatted.duplicates===1);
+ check('same day and amount but a distinct running balance remains a new movement',(await upload('balance-distinct',[{...current,desc:'Another payment',balance_cents:210000}])).inserted===1);
+ const mixed={...current,date:'2026-10-07',reference:'QA-MIXED',balance_cents:220000};
+ check('reference and balance baseline',(await upload('mixed-baseline',[mixed])).inserted===1);
+ check('missing reference in another export cannot double-book',(await upload('mixed-copy',[{...mixed,reference:'',desc:'Reformatted'}])).duplicates===1);
+ const legacy={...current,date:'2026-10-08',balance_cents:null};
+ check('legacy movement inserted',(await upload('legacy-baseline',[legacy])).inserted===1);
+ const countBefore=await q('select count(*)::int from public.ay2_entries');
+ await assert.rejects(()=>upload('legacy-ambiguous',[{...legacy,desc:'Changed text',balance_cents:230000}]));passed++;
+ check('ambiguous older movement writes nothing',await q('select count(*)::int from public.ay2_entries')===countBefore);
+ console.log(JSON.stringify({passed,failed:0,scope:'synthetic CSV-to-current-SQL import, fees, overlaps, running-balance identity, retries and transaction rollback'}));
 }catch(error){console.error(error.message);console.log(JSON.stringify({passed,failed:1}));process.exitCode=1;}finally{await db.close();}

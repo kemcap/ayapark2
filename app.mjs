@@ -14,10 +14,10 @@ import {reportReleases} from './report-release-ui.mjs?v=perf1';
 import {periodClosings} from './period-closing-ui.mjs?v=perf1';
 import {summaryExport,bankExport,receiptExport} from './report-export-domain.mjs?v=5.10.0';
 import {receiptButtons,downloadWorkbook,openExport} from './report-export-ui.mjs?v=5.10.0';
-import {readBankFile} from './bank-file-reader.mjs?v=20261210-summary2';
-import {bankFileMessage} from './bank-file-adapters.mjs?v=20261210-summary2';
+import {readBankFile} from './bank-file-reader.mjs?v=20261221-bank-dedup';
+import {bankFileMessage} from './bank-file-adapters.mjs?v=20261221-bank-dedup';
 import {reviewImport} from './import-review.mjs?v=5.9.33';
-import {checkBankImport,sourceBounds} from './bank-import-preflight.mjs?v=20261124';
+import {checkBankImport,sourceBounds} from './bank-import-preflight.mjs?v=20261221-bank-dedup';
 import {contactError} from './contact-requests.mjs?v=perf1';
 import {mayUseTaskAction} from './task-permissions.mjs?v=20261105-owner-transfer';
 import {bindAdminRecovery} from './admin-recovery-ui.mjs?v=5.10.0';
@@ -1081,7 +1081,7 @@ async function preflightBankImport(payload,bounds){
  const batches=await api.read('ay2_batches','select=source_name,row_count&site_id=eq.'+site+'&digest=eq.'+digest+'&limit=1');
  if(batches.length)return checkBankImport(payload.entries,[],{batch:batches[0]});
  if(!can(state,'finance'))return checkBankImport(payload.entries,[],{complete:false});
- const existing=await api.readAll('ay2_entries','select=id,booked_on,description,cents,bank_reference,dedup_key,batch_id&site_id=eq.'+site+'&booked_on=gte.'+bounds.from+'&booked_on=lte.'+bounds.to+'&order=id.asc');
+ const existing=await api.readAll('ay2_entries','select=id,booked_on,description,cents,bank_reference,dedup_key,batch_id,reversal_of&site_id=eq.'+site+'&booked_on=gte.'+bounds.from+'&booked_on=lte.'+bounds.to+'&order=id.asc');
  return checkBankImport(payload.entries,existing);
 }
 function bankImportCheckMarkup(check){

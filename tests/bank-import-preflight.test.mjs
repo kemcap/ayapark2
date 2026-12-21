@@ -22,3 +22,21 @@ test('in-file duplicate, different balance, and ambiguous legacy record',()=>{
  assert.equal(checkBankImport([a],[{...stored,batch_id:null,dedup_key:fingerprint(a,null)}]).ambiguous,1);
 });
 test('source dates and final balance',()=>assert.deepEqual(sourceBounds([a,b],'newest-first'),{from:'2026-11-20',to:'2026-11-22',closingCents:110000}));
+
+
+test('overlapping PDF with changed whitespace and split description is a duplicate by original balance',()=>{
+ for(const desc of [' Aidat  ','Continuation from the prior page Aidat','Aidat reformatted']){
+  assert.equal(checkBankImport([{...a,desc}],[stored]).duplicates,1);
+ }
+ assert.equal(checkBankImport([{...a,desc:'Other payer',balance_cents:120000}],[stored]).newCount,1);
+ assert.equal(checkBankImport([{...a,desc:'Changed wording'}],[{...stored,batch_id:null,dedup_key:'manual:test'}]).ambiguous,1);
+});
+test('reversal movements cannot masquerade as bank transactions',()=>{
+ assert.equal(checkBankImport([a],[{...stored,reversal_of:'original'}]).newCount,1);
+});
+test('known reference and balance evidence supports mixed export formats',()=>{
+ const referenced={...a,reference:'REF1'};
+ const old={...stored,bank_reference:'REF1',dedup_key:fingerprint(referenced,a.balance_cents)};
+ assert.equal(checkBankImport([{...a,desc:'Different wording'}],[old]).duplicates,1);
+ assert.equal(checkBankImport([{...referenced,reference:'REF2'}],[old]).newCount,1);
+});

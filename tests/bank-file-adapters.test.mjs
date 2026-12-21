@@ -59,3 +59,16 @@ test('Hesap Özeti supports fragmented and coalesced PDF text headers',()=>{
  const joined=summaryFixture().map(p=>[...p.filter(i=>i.transform[5]!==-10),item('Tarih Valör Tarihi Açıklama İşlem Tutarı Güncel Bakiye',50.94,10)]);
  assert.equal(parseImport(pdfPagesToCsv(joined).raw).entries.length,2);
 });
+
+
+test('Hesap Özeti joins fee continuation across a page boundary without changing the next row',()=>{
+ const pages=[
+  [...summaryHead,...summaryRow('01.01.2026',['AÇILIŞ','BAKİYESİ:'],'0,00','1.000,00',40,true),...summaryRow('01.01.2026',['BSMV','ELEKTRONİK FON','TRANSFERİ (EFT) ÜCRETİ-'],'-0,40','999,60',100),...summaryFooter],
+  [...summaryHead,item('FAST/Synthetic',156,20),item('purpose',156,34),...summaryRow('02.01.2026',['GELEN FAST -','Synthetic receipt'],'25,00','1.024,60',66),...summaryRow('02.01.2026',['KAPANIŞ','BAKİYESİ:'],'0,00','1.024,60',120,true),...summaryFooter]
+ ];
+ const entries=parseImport(pdfPagesToCsv(pages).raw).entries;
+ assert.equal(entries.length,2);
+ assert.equal(entries[0].desc,'BSMV ELEKTRONİK FON TRANSFERİ (EFT) ÜCRETİ- FAST/Synthetic purpose');
+ assert.equal(entries[1].desc,'GELEN FAST - Synthetic receipt');
+ assert.equal(entries[1].balance_cents,102460);
+});
