@@ -1,5 +1,5 @@
 import {activeAt,creditAvailable} from './v3-domain.mjs?v=perf1';
-import {remaining,unassigned} from './ledger.mjs?v=20261221-tenant-period';
+import {remaining,unassigned} from './ledger.mjs?v=20261221-tenant-period2';
 // Archived dates are evidence only for a confirmed, bounded relationship; never for an erroneous or duplicate record.
 export const financeLinkAt=(l,day,{historical=false,monthly=false}={})=>{
  const current=l.active!==false&&!l.archived_at;

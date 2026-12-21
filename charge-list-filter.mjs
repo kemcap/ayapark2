@@ -1,6 +1,6 @@
 import {financeChargeLabel,financeTerm} from './finance-labels.mjs?v=20261201';
 import {escapeHtml as e} from './core.mjs?v=perf1';
-import {remaining,paid} from './ledger.mjs?v=20261105-owner-transfer';
+import {remaining,paid} from './ledger.mjs?v=20261221-tenant-period2';
 import {locale} from './i18n.mjs?v=5.10.0';
 
 const state={q:'',status:'all',block:'all',unit:'all',period:'all',sort:'new',page:1,view:'compact'};

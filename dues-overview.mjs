@@ -1,4 +1,4 @@
-import {remaining,paid} from './ledger.mjs?v=20261105-owner-transfer';
+import {remaining,paid} from './ledger.mjs?v=20261221-tenant-period2';
 
 /**
  * Derived financial indicators for the already-authorized list of charges.
