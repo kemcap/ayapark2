@@ -1,0 +1,91 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - security/automated-checks-20261223
+  schedule:
+    - cron: '42 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check lockfile for known high-severity vulnerabilities
+        shell: bash
+        run: |
+          # Do not print vulnerability details in this public repository's logs.
+          if npm audit --package-lock-only --ignore-scripts --audit-level=high --json > "$RUNNER_TEMP/npm-audit.json" 2>/dev/null; then
+            echo 'Dependency audit passed (high/critical threshold).'
+          else
+            echo '::error::Dependency audit failed or could not complete. Review the dependency security dashboard.'
+            exit 1
+          fi
+
+  secret-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install verified Gitleaks release
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            'https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz' \
+            -o "$archive"
+          printf '%s  %s\n' '79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e' "$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+      - name: Scan working tree and complete fetched Git history
+        shell: bash
+        run: |
+          # Neither findings nor secret values are uploaded or printed.
+          scanner="$RUNNER_TEMP/gitleaks-bin/gitleaks"
+          if ! "$scanner" dir --redact=100 --no-banner . > "$RUNNER_TEMP/gitleaks-tree.log" 2>&1; then
+            echo '::error::Working-tree secret scan failed or found a potential secret.'
+            exit 1
+          fi
+          if ! "$scanner" git --redact=100 --no-banner --log-opts='--all' . > "$RUNNER_TEMP/gitleaks-history.log" 2>&1; then
+            echo '::error::Git-history secret scan failed or found a potential secret.'
+            exit 1
+          fi
+
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:javascript-typescript
