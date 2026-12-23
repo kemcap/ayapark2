@@ -61,16 +61,29 @@ jobs:
       - name: Scan working tree and complete fetched Git history
         shell: bash
         run: |
-          # Neither findings nor secret values are uploaded or printed.
+          # Emit aggregate counts only; report data is deleted with the runner.
           scanner="$RUNNER_TEMP/gitleaks-bin/gitleaks"
-          if ! "$scanner" dir --redact=100 --no-banner . > "$RUNNER_TEMP/gitleaks-tree.log" 2>&1; then
-            echo '::error::Working-tree secret scan failed or found a potential secret.'
-            exit 1
-          fi
-          if ! "$scanner" git --redact=100 --no-banner --log-opts='--all' . > "$RUNNER_TEMP/gitleaks-history.log" 2>&1; then
-            echo '::error::Git-history secret scan failed or found a potential secret.'
-            exit 1
-          fi
+          failure=0
+          for scope in tree history; do
+            report="$RUNNER_TEMP/gitleaks-$scope.json"
+            rc=0
+            if [ "$scope" = tree ]; then
+              "$scanner" dir --redact=100 --no-banner --exit-code 42 --report-format json --report-path "$report" . > "$RUNNER_TEMP/gitleaks-$scope.log" 2>&1 || rc=$?
+            else
+              "$scanner" git --redact=100 --no-banner --exit-code 42 --report-format json --report-path "$report" --log-opts='--all' . > "$RUNNER_TEMP/gitleaks-$scope.log" 2>&1 || rc=$?
+            fi
+            if [ "$rc" = 0 ]; then
+              echo "$scope: scan completed with no findings."
+            elif [ "$rc" = 42 ]; then
+              count=$(python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); print(len(data))' "$report" 2>/dev/null || echo unknown)
+              echo "::error::$scope: potential secret findings ($count)."
+              failure=1
+            else
+              echo "::error::$scope: scanner execution error."
+              failure=1
+            fi
+          done
+          exit "$failure"
 
   codeql:
     runs-on: ubuntu-latest
