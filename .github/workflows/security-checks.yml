@@ -1,0 +1,104 @@
+name: Security checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - security/automated-checks-20261223
+  schedule:
+    - cron: '42 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Check lockfile for known high-severity vulnerabilities
+        shell: bash
+        run: |
+          # Do not print vulnerability details in this public repository's logs.
+          if npm audit --package-lock-only --ignore-scripts --audit-level=high --json > "$RUNNER_TEMP/npm-audit.json" 2>/dev/null; then
+            echo 'Dependency audit passed (high/critical threshold).'
+          else
+            echo '::error::Dependency audit failed or could not complete. Review the dependency security dashboard.'
+            exit 1
+          fi
+
+  secret-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install verified Gitleaks release
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl --fail --silent --show-error --location --proto '=https' --tlsv1.2 \
+            'https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz' \
+            -o "$archive"
+          printf '%s  %s\n' '79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e' "$archive" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+      - name: Scan working tree and complete fetched Git history
+        shell: bash
+        run: |
+          # Emit aggregate counts only; report data is deleted with the runner.
+          scanner="$RUNNER_TEMP/gitleaks-bin/gitleaks"
+          failure=0
+          for scope in tree history; do
+            report="$RUNNER_TEMP/gitleaks-$scope.json"
+            rc=0
+            if [ "$scope" = tree ]; then
+              "$scanner" dir --redact=100 --no-banner --exit-code 42 --report-format json --report-path "$report" . > "$RUNNER_TEMP/gitleaks-$scope.log" 2>&1 || rc=$?
+            else
+              "$scanner" git --redact=100 --no-banner --exit-code 42 --report-format json --report-path "$report" --log-opts='--all' . > "$RUNNER_TEMP/gitleaks-$scope.log" 2>&1 || rc=$?
+            fi
+            if [ "$rc" = 0 ]; then
+              echo "$scope: scan completed with no findings."
+            elif [ "$rc" = 42 ]; then
+              count=$(python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); print(len(data))' "$report" 2>/dev/null || echo unknown)
+              echo "::error::$scope: potential secret findings ($count)."
+              failure=1
+            else
+              echo "::error::$scope: scanner execution error."
+              failure=1
+            fi
+          done
+          exit "$failure"
+
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+        with:
+          category: /language:javascript-typescript
